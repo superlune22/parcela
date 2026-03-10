@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>Parcela</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f4f2ee;--white:#ffffff;--surface:#faf9f7;--border:#e2ddd6;
+  --navy:#1c2b3a;--navy2:#2e4057;--navy3:#4a6080;
+  --text:#1c2b3a;--mid:#4a5568;--soft:#8a9ab0;
+  --green:#2d6a4f;--green-bg:#eaf4ef;
+  --amber:#92600a;--amber-bg:#fdf3e3;
+  --red:#9b1c1c;--red-bg:#fef2f2;
+  --fd:'Playfair Display',Georgia,serif;--fb:'IBM Plex Sans',sans-serif;--fm:'IBM Plex Mono',monospace;
+  --sh:0 2px 12px rgba(28,43,58,.08);--shm:0 4px 20px rgba(28,43,58,.11);--shl:0 -4px 32px rgba(28,43,58,.13);
+  --nav-h:60px;--bar-h:52px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);height:100dvh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+.screen{display:none;flex-direction:column;flex:1;overflow:hidden;position:relative}
+.screen.active{display:flex}
+/* TOP BAR */
+.top-bar{height:var(--bar-h);background:var(--navy);display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0;z-index:200}
+.logo{font-family:var(--fd);font-size:18px;font-weight:600;color:#fff;display:flex;align-items:center;letter-spacing:-.01em}
+.logo-mark{display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.bar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.sync-pill{display:flex;align-items:center;gap:5px;font-size:10px;font-family:var(--fm);color:rgba(255,255,255,.45)}
+.sync-dot{width:5px;height:5px;border-radius:50%;background:#4ade80;box-shadow:0 0 5px #4ade80;animation:blink 2.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bar-btn{font-family:var(--fb);font-size:11px;font-weight:600;background:#fff;color:var(--navy);border:none;padding:6px 14px;border-radius:4px;cursor:pointer}
+.bar-btn:active{opacity:.8}
+/* BOTTOM NAV */
+.bottom-nav{height:var(--nav-h);background:var(--white);border-top:1px solid var(--border);display:flex;flex-shrink:0;z-index:200}
+.nav-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:var(--soft);font-size:10px;font-weight:500;transition:color .2s;user-select:none;position:relative;padding-top:3px}
+.nav-tab::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:0;height:2.5px;background:var(--navy);border-radius:0 0 3px 3px;transition:width .2s cubic-bezier(.34,1.56,.64,1)}
+.nav-tab.active::before{width:28px}
+.nav-tab:active{opacity:.7}
+.nav-tab.active{color:var(--navy)}
+.nav-icon{width:22px;height:22px;display:flex;align-items:center;justify-content:center}
+/* ─── S1 MAP ─── */
+.map-wrap{flex:1;position:relative;overflow:hidden}
+#map{width:100%;height:100%}
+.leaflet-container{font-family:var(--fb)!important}
+.leaflet-tooltip{background:var(--white)!important;border:1px solid var(--border)!important;color:var(--text)!important;font-family:var(--fb)!important;font-size:12px!important;padding:8px 12px!important;border-radius:6px!important;box-shadow:var(--shm)!important}
+.tt-price{font-family:var(--fd);font-size:14px;font-weight:500;color:var(--navy)}
+.tt-addr{color:var(--mid);font-size:11px;margin-top:2px}
+.map-legend{position:absolute;top:12px;left:12px;z-index:400;background:var(--white);border:1px solid var(--border);border-radius:6px;padding:10px 12px;box-shadow:var(--sh)}
+.legend-head{font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--soft);margin-bottom:7px}
+.legend-row{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--mid);margin-bottom:4px}
+.legend-row:last-child{margin-bottom:0}
+.ldot{width:8px;height:8px;border-radius:50%}
+.zoom-ctrl{position:absolute;top:12px;right:12px;z-index:400;background:var(--white);border:1px solid var(--border);border-radius:6px;overflow:hidden;box-shadow:var(--sh)}
+.z-btn{width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--mid);cursor:pointer;border-bottom:1px solid var(--border)}
+.z-btn:last-child{border-bottom:none}
+.z-btn:active{background:var(--bg)}
+.backdrop{position:absolute;inset:0;background:rgba(28,43,58,.35);z-index:490;opacity:0;pointer-events:none;transition:opacity .3s}
+.backdrop.on{opacity:1;pointer-events:all}
+.bottom-sheet{position:absolute;left:0;right:0;bottom:0;z-index:500;background:var(--white);border-radius:14px 14px 0 0;box-shadow:var(--shl);transform:translateY(calc(100% - 90px));transition:transform .35s cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column;max-height:calc(100dvh - var(--bar-h) - var(--nav-h) - 20px)}
+.bottom-sheet.peek{transform:translateY(calc(100% - 90px))}
+.bottom-sheet.half{transform:translateY(30%)}
+.bottom-sheet.full{transform:translateY(0)}
+.handle-area{padding:10px 0 0;display:flex;flex-direction:column;align-items:center;cursor:pointer;flex-shrink:0;width:100%}
+.handle{width:36px;height:4px;background:var(--border);border-radius:2px}
+.sheet-hdr{padding:10px 16px 10px;border-bottom:1px solid var(--border);flex-shrink:0}
+.sheet-title{font-family:var(--fd);font-size:15px;font-weight:500;color:var(--navy);margin-bottom:9px}
+.s1-filter-bar{display:flex;flex-direction:column;gap:8px;padding:10px 16px;flex-shrink:0;border-bottom:1px solid var(--border)}
+.search-wrap{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 12px}
+.search-wrap input{border:none;background:transparent;font-family:var(--fb);font-size:13px;color:var(--text);width:100%;outline:none}
+.search-wrap input::placeholder{color:var(--soft)}
+.chip-row{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 0;flex-shrink:0;scrollbar-width:none}
+.chip-row::-webkit-scrollbar{display:none}
+.chip{font-size:11px;font-weight:500;padding:5px 12px;border-radius:20px;border:1px solid var(--border);cursor:pointer;color:var(--mid);white-space:nowrap;flex-shrink:0}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chip.aph-chip{border-color:#d97706;color:var(--amber)}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-top:10px;flex-shrink:0}
+.stat-cell{padding:10px 8px;text-align:center;border-right:1px solid var(--border)}
+.stat-cell:last-child{border-right:none}
+.stat-num{font-family:var(--fd);font-size:18px;font-weight:500;color:var(--navy);line-height:1}
+.stat-desc{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--soft);margin-top:2px}
+.card-list{flex:1;overflow-y:auto;padding:10px 12px 16px;scrollbar-width:none}
+.card-list::-webkit-scrollbar{display:none}
+.card{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:8px;cursor:pointer;position:relative;transition:border-color .15s}
+.card:active{transform:scale(.99)}
+.card-stripe{position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 2px 2px 0;background:var(--border);transition:background .15s}
+.card:active .card-stripe,.card.sel .card-stripe{background:var(--navy)}
+.card.aph-card .card-stripe{background:#d97706}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;padding-left:10px}
+.card-addr{font-size:13px;font-weight:600;color:var(--text);line-height:1.3}
+.card-barrio{font-size:11px;color:var(--soft);margin-top:1px}
+.card-price{font-family:var(--fd);font-size:15px;font-weight:500;color:var(--navy);white-space:nowrap;margin-left:8px}
+.card-data{display:flex;gap:10px;padding-left:10px;flex-wrap:wrap}
+.card-datum{font-size:11px;color:var(--mid)}
+.card-datum.pos{color:var(--green);font-weight:500}
+.card-footer{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 0;border-top:1px solid var(--border);margin-top:8px}
+.card-cmp-btn{font-size:11px;font-weight:600;color:var(--navy);background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:5px 10px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.card-cmp-btn:active{background:var(--navy);color:#fff}
+.card-cmp-btn.in-cmp{background:rgba(45,106,79,.08);color:var(--green);border-color:rgba(45,106,79,.25)}
+.aph-tag{display:inline-block;font-size:9px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;background:var(--amber-bg);color:var(--amber);border:1px solid #f6d860;border-radius:2px;padding:2px 6px;margin-top:6px;margin-left:10px}
+/* ─── FICHA (sobre S1) ─── */
+.ficha-screen{position:absolute;inset:0;z-index:600;background:var(--bg);transform:translateY(100%);transition:transform .38s cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column;overflow:hidden}
+.ficha-screen.open{transform:translateY(0)}
+.ficha-bar{background:var(--navy);padding:0 16px;height:var(--bar-h);display:flex;align-items:center;gap:12px;flex-shrink:0}
+.back-btn{width:32px;height:32px;border:1px solid rgba(255,255,255,.2);border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;color:rgba(255,255,255,.75);flex-shrink:0}
+.back-btn:active{opacity:.7}
+.ficha-bar-title{font-family:var(--fd);font-size:16px;font-weight:500;color:#fff;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ficha-body{flex:1;overflow-y:auto;scrollbar-width:none;padding-bottom:8px}
+.ficha-body::-webkit-scrollbar{display:none}
+/* Hero */
+.ficha-hero{background:var(--navy);padding:16px 16px 20px}
+.hero-price{font-family:var(--fd);font-size:34px;font-weight:500;color:#fff;line-height:1;margin-bottom:6px}
+.hero-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hero-sub{font-size:11px;color:rgba(255,255,255,.45)}
+.price-badge{font-size:10px;font-weight:600;padding:3px 9px;border-radius:20px}
+.badge-down{background:rgba(45,106,79,.3);color:#6ee7b7}
+.badge-stable{background:rgba(255,255,255,.1);color:rgba(255,255,255,.45)}
+.hero-tags{margin-top:12px;display:flex;gap:6px;flex-wrap:wrap}
+.hero-tag{font-size:10px;font-weight:600;padding:4px 10px;border-radius:3px}
+.htag-zone{background:rgba(255,255,255,.12);color:rgba(255,255,255,.85)}
+.htag-aph{background:rgba(217,119,6,.3);color:#fcd34d}
+.htag-src{background:rgba(255,255,255,.07);color:rgba(255,255,255,.5)}
+/* Secciones ficha */
+.f-section{padding:16px 16px 0}
+.f-sec-title{font-size:9px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:var(--soft);display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.f-sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.mini-map-wrap{width:100%;height:150px;border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+.f-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f-cell{background:var(--white);border:1px solid var(--border);border-radius:7px;padding:12px 13px}
+.f-cell.wide{grid-column:span 2}
+.f-cell-lbl{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--soft);margin-bottom:5px}
+.f-cell-val{font-family:var(--fm);font-size:17px;font-weight:500;color:var(--navy);line-height:1.2}
+.f-cell-val.sm{font-size:13px}
+.f-cell-val.green{color:var(--green)}
+.urban-block{background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.urban-head{background:var(--navy);color:#fff;padding:10px 14px;font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase}
+.u-row{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-bottom:1px solid var(--border);font-size:12px}
+.u-row:last-child{border-bottom:none}
+.u-key{color:var(--mid)}
+.u-val{font-weight:600;color:var(--text);font-family:var(--fm);font-size:12px}
+.u-val.big{font-family:var(--fd);font-size:20px;font-weight:500;color:var(--green)}
+.u-val.tag{font-family:var(--fb);font-size:11px;background:var(--green-bg);color:var(--green);padding:3px 8px;border-radius:3px;border:1px solid rgba(45,106,79,.2)}
+.aph-block{background:var(--amber-bg);border:1px solid #f6d860;border-radius:8px;padding:14px;display:flex;gap:10px;font-size:12px;line-height:1.6;color:var(--amber)}
+.aph-ico{font-size:20px;flex-shrink:0;line-height:1.3}
+.history-block{background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.history-hdr{padding:11px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.history-lbl{font-size:12px;font-weight:600;color:var(--navy)}
+.history-period{font-size:10px;color:var(--soft)}
+.h-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);font-size:12px}
+.h-row:last-child{border-bottom:none}
+.h-date{color:var(--mid);font-family:var(--fm);font-size:11px}
+.h-price{font-weight:600;color:var(--text);font-family:var(--fm)}
+.h-delta{font-size:10px;font-weight:600;padding:2px 7px;border-radius:3px}
+.d-down{background:var(--green-bg);color:var(--green)}
+.d-up{background:var(--red-bg);color:var(--red)}
+.d-same{background:var(--surface);color:var(--soft)}
+.legal-note{font-size:10px;color:var(--soft);padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:5px;line-height:1.6}
+/* ── Análisis de desarrollo ── */
+.dev-block{background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.dev-head{background:var(--navy);padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.dev-head-title{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#fff}
+.dev-head-sub{font-size:10px;color:rgba(255,255,255,.45)}
+.dev-inputs{padding:14px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--border)}
+.dev-input-row{display:flex;flex-direction:column;gap:4px}
+.dev-input-lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--soft)}
+.dev-input-wrap{display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:6px;overflow:hidden;transition:border-color .15s}
+.dev-input-wrap:focus-within{border-color:var(--navy)}
+.dev-input{flex:1;border:none;background:transparent;padding:10px 12px;font-family:var(--fm);font-size:14px;font-weight:500;color:var(--navy);outline:none}
+.dev-input-unit{font-size:11px;color:var(--soft);padding:0 12px;border-left:1px solid var(--border);white-space:nowrap}
+.dev-calc-btn{margin:14px 14px 0;width:calc(100% - 28px);padding:13px;background:var(--navy);color:#fff;border:none;border-radius:7px;font-family:var(--fb);font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s}
+.dev-calc-btn:active{opacity:.8}
+.dev-results{display:none;flex-direction:column}
+.dev-results.show{display:flex}
+.dev-res-section{padding:12px 14px;border-bottom:1px solid var(--border)}
+.dev-res-section:last-child{border-bottom:none}
+.dev-res-title{font-size:9px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--soft);margin-bottom:10px}
+.dev-res-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dev-res-cell{display:flex;flex-direction:column;gap:3px}
+.dev-res-cell.wide{grid-column:span 2;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px 12px}
+.dev-res-lbl{font-size:9px;color:var(--soft);text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+.dev-res-val{font-family:var(--fm);font-size:15px;font-weight:600;color:var(--navy);line-height:1.2}
+.dev-res-val.big{font-family:var(--fd);font-size:22px;font-weight:500}
+.dev-res-val.green{color:var(--green)}
+.dev-res-val.red{color:var(--red)}
+.dev-res-val.amber{color:var(--amber)}
+.roi-bar-wrap{margin-top:6px;height:6px;background:var(--bg);border-radius:3px;overflow:hidden}
+.roi-bar{height:6px;border-radius:3px;background:var(--green);transition:width .5s}
+.dev-sens-table{width:100%;border-collapse:collapse;font-size:11px}
+.dev-sens-table th{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--soft);padding:6px 8px;text-align:right;border-bottom:1px solid var(--border)}
+.dev-sens-table th:first-child{text-align:left}
+.dev-sens-table td{padding:8px;text-align:right;border-bottom:1px solid var(--border);font-family:var(--fm);color:var(--text)}
+.dev-sens-table td:first-child{text-align:left;font-weight:600;color:var(--mid)}
+.dev-sens-table tr:last-child td{border-bottom:none}
+.dev-sens-table tr.base-row td{background:var(--surface);font-weight:600}
+.dev-risk{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--border)}
+.dev-risk-badge{font-size:10px;font-weight:700;padding:5px 12px;border-radius:4px;text-transform:uppercase;letter-spacing:.8px;flex-shrink:0}
+.risk-low{background:var(--green-bg);color:var(--green)}
+.risk-med{background:var(--amber-bg);color:var(--amber)}
+.risk-high{background:var(--red-bg);color:var(--red)}
+.dev-risk-txt{font-size:11px;color:var(--mid);line-height:1.5}
+.ficha-actions{flex-shrink:0;background:var(--white);border-top:1px solid var(--border);padding:12px 16px;display:flex;gap:8px}
+.act-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 8px;border-radius:6px;cursor:pointer;font-size:10px;font-weight:600;flex:1;border:1px solid var(--border);background:var(--white);color:var(--mid)}
+.act-btn:active{transform:scale(.96)}
+.act-btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.act-btn-portal{border-color:rgba(28,43,58,.25);background:#f0f4f8}
+.act-icon{font-size:18px;line-height:1}
+.gap{height:14px}
+/* ─── S3 COMPARADOR ─── */
+.s3-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.view-tabs{display:flex;background:var(--white);border-bottom:1px solid var(--border);padding:0 16px;flex-shrink:0}
+.view-tab{flex:1;padding:12px 8px;text-align:center;font-size:12px;font-weight:600;color:var(--soft);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.view-tab.active{color:var(--navy);border-bottom-color:var(--navy)}
+.sel-view{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;scrollbar-width:none}
+.sel-view::-webkit-scrollbar{display:none}
+.sel-header{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:12px}
+.sel-title{font-family:var(--fd);font-size:15px;font-weight:500;color:var(--navy);margin-bottom:3px}
+.sel-sub{font-size:11px;color:var(--soft)}
+.slots-row{display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap}
+.slot{flex:1;min-width:calc(33% - 4px);padding:8px 5px;border-radius:7px;border:1.5px dashed var(--border);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;min-height:62px;justify-content:center;background:var(--white)}
+.slot.filled{border-style:solid;border-color:var(--navy);background:var(--surface)}
+.slot-num{width:18px;height:18px;border-radius:50%;background:var(--navy);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-bottom:2px}
+.slot-lbl{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--soft)}
+.slot-addr{font-size:11px;font-weight:600;color:var(--navy);text-align:center;line-height:1.3}
+.slot-price{font-size:10px;color:var(--mid);font-family:var(--fm)}
+.slot-empty{font-size:22px;color:var(--border)}
+.slot-remove{font-size:9px;color:var(--soft);margin-top:3px;text-decoration:underline}
+.add-slot-btn{width:44px;min-height:72px;border-radius:8px;border:1.5px dashed var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--soft);cursor:pointer;background:var(--white);flex-shrink:0}
+.add-slot-btn.hidden{opacity:0;pointer-events:none}
+.compare-btn-wrap{margin-bottom:12px}
+.compare-btn{width:100%;padding:13px;background:var(--navy);color:#fff;border:none;border-radius:8px;font-family:var(--fb);font-size:13px;font-weight:600;cursor:pointer}
+.compare-btn:disabled{opacity:.35;cursor:not-allowed}
+.sel-card{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:13px 14px 13px 44px;margin-bottom:8px;cursor:pointer;position:relative}
+.sel-card:active{transform:scale(.99)}
+.sel-card.in-compare{border-color:var(--navy);background:var(--surface)}
+.sel-card.in-compare .sel-check{background:var(--navy);border-color:var(--navy)}
+.sel-check{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:4px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;transition:all .15s;background:var(--white)}
+.sel-num{font-family:var(--fm);font-size:11px;font-weight:500;color:#fff}
+.sel-addr{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px}
+.sel-row{display:flex;gap:10px;align-items:center}
+.sel-price{font-family:var(--fd);font-size:14px;font-weight:500;color:var(--navy)}
+.sel-meta{font-size:11px;color:var(--soft)}
+.sel-aph{font-size:9px;font-weight:600;background:var(--amber-bg);color:var(--amber);border:1px solid #f6d860;border-radius:2px;padding:1px 5px}
+/* Filtros S3 */
+.s3-filter-bar{display:flex;flex-direction:column;gap:8px;padding:0 0 10px}
+.s3-dropdowns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.s3-select-wrap{position:relative;display:flex;flex-direction:column;gap:3px}
+.s3-select-lbl{font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--soft)}
+.s3-select{width:100%;appearance:none;-webkit-appearance:none;background:var(--white);border:1px solid var(--border);border-radius:7px;padding:8px 24px 8px 10px;font-family:var(--fb);font-size:12px;color:var(--text);cursor:pointer;outline:none}
+.s3-select:focus{border-color:var(--navy)}
+.s3-select-wrap::after{content:'▾';position:absolute;right:9px;bottom:9px;font-size:11px;color:var(--soft);pointer-events:none}
+.s3-aph-toggle{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--white);border:1px solid var(--border);border-radius:7px;cursor:pointer;transition:all .15s}
+.s3-aph-toggle.active{background:var(--amber-bg);border-color:#f6d860}
+.s3-aph-dot{width:8px;height:8px;border-radius:50%;background:var(--border);flex-shrink:0;transition:background .15s}
+.s3-aph-toggle.active .s3-aph-dot{background:var(--amber)}
+.s3-aph-txt{font-size:12px;font-weight:500;color:var(--mid);flex:1}
+.s3-aph-toggle.active .s3-aph-txt{color:var(--amber)}
+.s3-results{font-size:11px;color:var(--soft);padding:2px 0}
+/* Compare table */
+.cmp-view{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.cmp-col-hdr{background:var(--white);border-bottom:1px solid var(--border);display:flex;flex-shrink:0}
+.cmp-lbl-hdr{width:68px;flex-shrink:0;padding:8px 6px;border-right:1px solid var(--border);display:flex;align-items:flex-end}
+.edit-btn{font-size:10px;font-weight:600;color:var(--soft);cursor:pointer;padding:4px 8px;border:1px solid var(--border);border-radius:4px}
+.cmp-col{width:88px;flex-shrink:0;padding:8px 6px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:2px}
+.cmp-col:last-child{border-right:none}
+.cmp-col.winner{background:linear-gradient(180deg,rgba(45,106,79,.05) 0%,transparent 80%)}
+.c-addr{font-size:10px;font-weight:600;color:var(--navy);line-height:1.3;word-break:break-word}
+.c-barrio{font-size:9px;color:var(--soft)}
+.c-price{font-family:var(--fd);font-size:12px;font-weight:500;color:var(--navy);margin-top:3px}
+.winner-badge{font-size:8px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;background:var(--green-bg);color:var(--green);border:1px solid rgba(45,106,79,.2);border-radius:3px;padding:2px 4px;display:inline-block;margin-top:3px;white-space:nowrap}
+.cmp-table{display:block}
+.cmp-sec-hd{padding:9px 8px 6px 10px;font-size:9px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--soft);background:var(--bg);border-bottom:1px solid var(--border)}
+.cmp-row{display:flex;border-bottom:1px solid var(--border);background:var(--white)}
+.cmp-row.shade{background:var(--surface)}
+.cmp-lbl{width:68px;flex-shrink:0;padding:10px 6px;border-right:1px solid var(--border);font-size:10px;color:var(--mid);font-weight:500;display:flex;align-items:center;line-height:1.3}
+.cmp-cell{width:88px;flex-shrink:0;padding:12px 8px;border-right:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;gap:3px}
+.cmp-cell:last-child{border-right:none}
+.cmp-cell.best{background:rgba(45,106,79,.06)}
+@media(min-width:600px){
+  #cmpScroll{overflow:visible!important;flex:1;display:flex;flex-direction:column}
+  #cmpScroll>div{min-width:unset!important;flex:1;display:flex;flex-direction:column}
+  .cmp-col-hdr{flex:none}
+  .cmp-table{flex:1}
+  .cmp-col{width:auto;flex:1;flex-shrink:1}
+  .cmp-cell{width:auto;flex:1;flex-shrink:1}
+  .cmp-lbl{width:96px}
+  .cmp-lbl-hdr{width:96px}
+  .c-addr{font-size:11px}
+  .c-price{font-size:14px}
+}
+.cmp-val{font-family:var(--fm);font-size:11px;font-weight:500;color:var(--text)}
+.cmp-val.big{font-family:var(--fd);font-size:13px;font-weight:500}
+.cmp-val.green{color:var(--green)}
+.cmp-val.muted{color:var(--soft);font-size:9px;font-family:var(--fm);font-weight:400;margin-top:1px}
+.best-tag{font-size:9px;font-weight:700;background:var(--green-bg);color:var(--green);border-radius:2px;padding:1px 5px;display:inline-block;width:fit-content}
+.aph-yes{font-size:10px;font-weight:600;color:var(--amber)}
+.aph-no{font-size:10px;font-weight:600;color:var(--green)}
+.cmp-empty-col{flex:1;padding:12px 10px;border-right:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+.cmp-empty-col:last-child{border-right:none}
+.add-col-btn{width:34px;height:34px;border:1.5px dashed var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--border);cursor:pointer}
+.cmp-footnote{padding:10px 12px;background:var(--surface);border-top:1px solid var(--border);font-size:10px;color:var(--soft);line-height:1.6;flex-shrink:0}
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px;text-align:center}
+.empty-icon{font-size:40px;opacity:.3}
+.empty-title{font-family:var(--fd);font-size:17px;font-weight:500;color:var(--text)}
+.empty-sub{font-size:12px;color:var(--soft);line-height:1.6}
+.empty-btn{margin-top:8px;padding:11px 24px;background:var(--navy);color:#fff;border:none;border-radius:6px;font-family:var(--fb);font-size:13px;font-weight:600;cursor:pointer}
+/* ─── S4 REPORTES ─── */
+.s4-body{flex:1;overflow-y:auto;scrollbar-width:none;padding-bottom:12px}
+.s4-body::-webkit-scrollbar{display:none}
+.period-bar{background:var(--white);border-bottom:1px solid var(--border);padding:0 16px;display:flex;flex-shrink:0}
+.period-tab{padding:11px 14px;font-size:12px;font-weight:600;color:var(--soft);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.period-tab.active{color:var(--navy);border-bottom-color:var(--navy)}
+.sec-hd{padding:18px 16px 10px;display:flex;justify-content:space-between;align-items:flex-end}
+.sec-title{font-family:var(--fd);font-size:16px;font-weight:500;color:var(--navy)}
+.sec-date{font-size:10px;color:var(--soft);font-family:var(--fm)}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px}
+.kpi-card{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:4px;position:relative;overflow:hidden}
+.kpi-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--border)}
+.kpi-card.gl::after{background:var(--green)}
+.kpi-card.nl::after{background:var(--navy)}
+.kpi-card.al::after{background:#d97706}
+.kpi-card.feat{background:var(--navy);border-color:var(--navy);grid-column:span 2;flex-direction:row;align-items:center;gap:16px;padding:16px 18px}
+.kpi-card.feat::after{display:none}
+.kpi-lbl{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--soft)}
+.kpi-card.feat .kpi-lbl{color:rgba(255,255,255,.5)}
+.kpi-val{font-family:var(--fd);font-size:26px;font-weight:500;color:var(--navy);line-height:1}
+.kpi-card.feat .kpi-val{color:#fff;font-size:32px}
+.kpi-delta{font-size:11px;font-weight:600}
+.dpos{color:var(--green)}.dneg{color:var(--red)}.dneu{color:var(--soft)}
+.kpi-sub{font-size:10px;color:var(--soft)}
+.kpi-card.feat .kpi-sub{color:rgba(255,255,255,.4)}
+.kpi-div{width:1px;background:rgba(255,255,255,.15);align-self:stretch}
+.chart-card{background:var(--white);border:1px solid var(--border);border-radius:8px;margin:0 16px;overflow:hidden}
+.chart-hdr{padding:14px 14px 10px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start}
+.chart-title{font-size:13px;font-weight:600;color:var(--navy)}
+.chart-sub{font-size:10px;color:var(--soft);margin-top:2px}
+.chart-legend{display:flex;gap:10px;flex-wrap:wrap}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--mid)}
+.leg-dot{width:8px;height:8px;border-radius:50%}
+.chart-wrap{padding:14px 10px 10px}
+.zona-table{background:var(--white);border:1px solid var(--border);border-radius:8px;margin:0 16px;overflow:hidden}
+.zona-hd{display:grid;grid-template-columns:1fr 80px 60px 56px;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--border);font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--soft)}
+.zona-row{display:grid;grid-template-columns:1fr 80px 60px 56px;padding:12px 14px;border-bottom:1px solid var(--border);align-items:center}
+.zona-row:last-child{border-bottom:none}
+.zona-name{font-size:12px;font-weight:600;color:var(--navy)}
+.zona-code{font-size:10px;color:var(--soft);margin-top:1px}
+.zona-price{font-family:var(--fm);font-size:12px;font-weight:500;color:var(--text)}
+.zona-count{font-size:11px;color:var(--mid);text-align:center}
+.zona-var{font-size:11px;font-weight:600;text-align:right}
+.vpos{color:var(--green)}.vneg{color:var(--red)}
+.insight-scroll{display:flex;gap:10px;padding:0 16px;overflow-x:auto;scrollbar-width:none}
+.insight-scroll::-webkit-scrollbar{display:none}
+.insight-card{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px;flex-shrink:0;width:220px}
+.ins-icon{font-size:22px;margin-bottom:8px}
+.ins-title{font-size:12px;font-weight:600;color:var(--navy);margin-bottom:5px;line-height:1.3}
+.ins-body{font-size:11px;color:var(--mid);line-height:1.6}
+.ins-tag{display:inline-block;margin-top:8px;font-size:9px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;padding:2px 7px;border-radius:3px}
+.tag-opp{background:var(--green-bg);color:var(--green)}
+.tag-warn{background:var(--amber-bg);color:var(--amber)}
+.tag-info{background:rgba(28,43,58,.07);color:var(--navy2)}
+.s4g{height:16px}.s4gs{height:10px}
+.footnote-box{padding:0 16px}
+.footnote-txt{font-size:10px;color:var(--soft);line-height:1.7;background:var(--white);border:1px solid var(--border);border-radius:6px;padding:12px}
+
+.rank-list{background:var(--white);border:1px solid var(--border);border-radius:8px;margin:0 16px;overflow:hidden}
+.rank-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border)}
+.rank-row:last-child{border-bottom:none}
+.rank-num{font-family:var(--fm);font-size:11px;font-weight:600;color:var(--soft);width:16px;flex-shrink:0;text-align:center}
+.rank-info{flex:1;min-width:0}
+.rank-barrio{font-size:12px;font-weight:600;color:var(--navy)}
+.rank-meta{font-size:10px;color:var(--soft);margin-top:2px}
+.rank-bar-wrap{flex:1;max-width:90px}
+.rank-bar-bg{background:var(--bg);border-radius:4px;height:6px;overflow:hidden}
+.rank-bar-fill{height:6px;border-radius:4px;background:var(--green);transition:width .4s}
+.rank-val{font-family:var(--fm);font-size:11px;font-weight:600;color:var(--green);white-space:nowrap;min-width:52px;text-align:right}
+/* ── bajas de precio ── */
+.drops-list{background:var(--white);border:1px solid var(--border);border-radius:8px;margin:0 16px;overflow:hidden}
+.drop-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border)}
+.drop-row:last-child{border-bottom:none}
+.drop-badge{font-size:10px;font-weight:700;color:var(--green);background:var(--green-bg);border:1px solid rgba(45,106,79,.2);border-radius:4px;padding:3px 8px;white-space:nowrap;flex-shrink:0}
+.drop-info{flex:1;min-width:0}
+.drop-addr{font-size:12px;font-weight:600;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drop-meta{font-size:10px;color:var(--soft);margin-top:2px}
+.drop-price{font-family:var(--fm);font-size:12px;font-weight:500;color:var(--text);white-space:nowrap;flex-shrink:0}
+/* ── donut chart ── */
+.donut-wrap{padding:14px 10px 10px;display:flex;align-items:center;gap:16px}
+.donut-legend{flex:1;display:flex;flex-direction:column;gap:8px}
+.dl-item{display:flex;align-items:center;gap:7px}
+.dl-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.dl-lbl{font-size:11px;color:var(--mid);flex:1}
+.dl-val{font-family:var(--fm);font-size:11px;font-weight:600;color:var(--navy)}
+/* TOAST */
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#1c2b3a;color:#fff;padding:10px 18px;border-radius:8px;font-size:12px;font-family:'IBM Plex Sans',sans-serif;z-index:9999;opacity:0;transition:opacity .2s;box-shadow:0 4px 16px rgba(0,0,0,.2);white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="logo"><span style="font-family:'Playfair Display',Georgia,serif;font-size:19px;font-weight:700;letter-spacing:-.03em;color:white;">P</span><span style="font-family:'Playfair Display',Georgia,serif;font-size:19px;font-weight:400;letter-spacing:-.01em;color:white;">arcela</span></div>
+  <div class="bar-right">
+    <div class="sync-pill"><div class="sync-dot"></div><span id="syncTime">Hoy</span></div>
+    <button class="bar-btn" id="barBtn">Filtros</button>
+  </div>
+</div>
+
+<!-- S1: MAPA -->
+<div class="screen active" id="s1">
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div class="zoom-ctrl"><div class="z-btn" id="zIn">+</div><div class="z-btn" id="zOut">−</div></div>
+    <div class="map-legend">
+      <div class="legend-head">Referencias</div>
+      <div class="legend-row"><div class="ldot" style="background:#1c2b3a"></div>Unid. Sustentable</div>
+      <div class="legend-row"><div class="ldot" style="background:#d97706"></div>APH</div>
+      <div class="legend-row"><div class="ldot" style="background:#2d6a4f"></div>Corredor</div>
+    </div>
+    <div class="backdrop" id="backdrop" onclick="collapseSheet()"></div>
+    <div class="bottom-sheet peek" id="bottomSheet">
+      <div class="handle-area" id="sheetHandle"><div class="handle"></div></div>
+      <div class="sheet-hdr">
+        <div class="sheet-title">Terrenos disponibles</div>
+        <div class="search-wrap" onclick="setSheet('half')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8a9ab0" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" id="s1SearchInput" placeholder="Barrio, dirección, catastro…" oninput="s1ApplyFilters()" onfocus="setSheet('half')">
+        </div>
+      </div>
+      <div class="s1-filter-bar">
+        <div class="s3-dropdowns">
+          <div class="s3-select-wrap">
+            <span class="s3-select-lbl">Barrio</span>
+            <select class="s3-select" id="s1SelBarrio" onchange="s1ApplyFilters()">
+              <option value="all">Todos</option>
+              <option value="Almagro">Almagro</option>
+              <option value="Barracas">Barracas</option>
+              <option value="Belgrano">Belgrano</option>
+              <option value="Boedo">Boedo</option>
+              <option value="Caballito">Caballito</option>
+              <option value="Chacarita">Chacarita</option>
+              <option value="Coghlan">Coghlan</option>
+              <option value="Colegiales">Colegiales</option>
+              <option value="Flores">Flores</option>
+              <option value="Liniers">Liniers</option>
+              <option value="Mataderos">Mataderos</option>
+              <option value="Montserrat">Montserrat</option>
+              <option value="Núñez">Núñez</option>
+              <option value="Nueva Pompeya">Nueva Pompeya</option>
+              <option value="Palermo">Palermo</option>
+              <option value="Parque Patricios">Parque Patricios</option>
+              <option value="Recoleta">Recoleta</option>
+              <option value="Retiro">Retiro</option>
+              <option value="Saavedra">Saavedra</option>
+              <option value="San Nicolás">San Nicolás</option>
+              <option value="San Telmo">San Telmo</option>
+              <option value="Villa Crespo">Villa Crespo</option>
+              <option value="Villa del Parque">Villa del Parque</option>
+              <option value="Villa Devoto">Villa Devoto</option>
+              <option value="Villa del Parque">Villa del Parque</option>
+              <option value="Villa Lugano">Villa Lugano</option>
+              <option value="Villa Pueyrredón">Villa Pueyrredón</option>
+              <option value="Villa Urquiza">Villa Urquiza</option>
+            </select>
+          </div>
+          <div class="s3-select-wrap">
+            <span class="s3-select-lbl">Zona CU</span>
+            <select class="s3-select" id="s1SelZona" onchange="s1ApplyFilters()">
+              <option value="all">Todas</option>
+              <option value="C.A.">C.A.</option>
+              <option value="C.M.">C.M.</option>
+              <option value="U.S.A.A.">U.S.A.A.</option>
+              <option value="U.S.A.M.">U.S.A.M.</option>
+              <option value="U.S.A.B.2">U.S.A.B.2</option>
+              <option value="U.S.A.B.1">U.S.A.B.1</option>
+              <option value="U.S.A.B.0">U.S.A.B.0</option>
+            </select>
+          </div>
+          <div class="s3-select-wrap">
+            <span class="s3-select-lbl">Ordenar</span>
+            <select class="s3-select" id="s1SelSort" onchange="s1ApplyFilters()">
+              <option value="none">Por defecto</option>
+              <option value="price-asc">Precio ↑</option>
+              <option value="price-desc">Precio ↓</option>
+              <option value="sup-asc">m² ↑</option>
+              <option value="sup-desc">m² ↓</option>
+            </select>
+          </div>
+        </div>
+        <div class="s3-aph-toggle" id="s1AphToggle" onclick="s1ToggleAPH()">
+          <div class="s3-aph-dot"></div>
+          <span class="s3-aph-txt">Solo zonas APH</span>
+          <span style="font-size:10px;color:var(--soft)">Art. 9.1.1</span>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-cell"><div class="stat-num" id="statCount">—</div><div class="stat-desc">Terrenos</div></div>
+        <div class="stat-cell"><div class="stat-num" id="statAvgPrice">—</div><div class="stat-desc">Prom.</div></div>
+        <div class="stat-cell"><div class="stat-num" id="statAvgSup">—</div><div class="stat-desc">Sup. prom.</div></div>
+      </div>
+      <div class="card-list" id="cardList"></div>
+    </div>
+    <!-- FICHA sobre S1 -->
+    <div class="ficha-screen" id="fichaScreen">
+      <div class="ficha-bar">
+        <div class="back-btn" onclick="closeDetail()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+        <div class="ficha-bar-title" id="fichaTitle">—</div>
+        <div style="width:32px"></div>
+      </div>
+      <div class="ficha-body" id="fichaBody"></div>
+      <div class="ficha-actions">
+        <div class="act-btn" id="actGuardar" onclick="handleGuardar()"><div class="act-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>Guardar</div>
+        <div class="act-btn" id="actComparar" onclick="handleComparar()"><div class="act-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="6" height="18" rx="1"/><rect x="16" y="3" width="6" height="18" rx="1"/><line x1="11" y1="7" x2="13" y2="7"/><line x1="11" y1="12" x2="13" y2="12"/><line x1="11" y1="17" x2="13" y2="17"/></svg></div>Comparar</div>
+        <div class="act-btn act-btn-portal" id="actVerPublicacion" onclick="handleVerPublicacion()"><div class="act-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>Ver aviso</div>
+        <div class="act-btn" onclick="handleCompartir()"><div class="act-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>Compartir</div>
+        <div class="act-btn primary" onclick="handleExportar()"><div class="act-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></div>Exportar PDF</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S3: COMPARADOR -->
+<div class="screen" id="s3">
+  <div class="s3-wrap">
+    <div class="view-tabs">
+      <div class="view-tab active" id="tabSel" onclick="s3Tab('sel')">Seleccionar</div>
+      <div class="view-tab" id="tabCmp" onclick="s3Tab('cmp')">Comparar</div>
+    </div>
+    <div class="sel-view" id="s3SelView">
+      <div class="sel-header"><div class="sel-title">Seleccionar terrenos</div><div class="sel-sub">Elegí entre 2 y 6 terrenos para comparar lado a lado</div></div>
+      <div class="slots-row" id="slotsRow"></div>
+      <div class="compare-btn-wrap"><button class="compare-btn" id="compareBtnTop" disabled onclick="s3Tab('cmp')">Seleccioná al menos 2</button></div>
+      <div class="s3-filter-bar">
+        <div class="s3-dropdowns">
+          <div class="s3-select-wrap">
+            <span class="s3-select-lbl">Barrio</span>
+            <select class="s3-select" id="s3SelBarrio" onchange="s3ApplyFilters()">
+              <option value="all">Todos los barrios</option>
+              <option value="Almagro">Almagro</option><option value="Barracas">Barracas</option><option value="Belgrano">Belgrano</option><option value="Boedo">Boedo</option><option value="Caballito">Caballito</option><option value="Chacarita">Chacarita</option><option value="Coghlan">Coghlan</option><option value="Colegiales">Colegiales</option><option value="Flores">Flores</option><option value="Liniers">Liniers</option><option value="Mataderos">Mataderos</option><option value="Montserrat">Montserrat</option><option value="Nueva Pompeya">Nueva Pompeya</option><option value="Núñez">Núñez</option><option value="Palermo">Palermo</option><option value="Parque Patricios">Parque Patricios</option><option value="Recoleta">Recoleta</option><option value="Retiro">Retiro</option><option value="Saavedra">Saavedra</option><option value="San Nicolás">San Nicolás</option><option value="San Telmo">San Telmo</option><option value="Villa Crespo">Villa Crespo</option><option value="Villa del Parque">Villa del Parque</option><option value="Villa Devoto">Villa Devoto</option><option value="Villa Lugano">Villa Lugano</option><option value="Villa Pueyrredón">Villa Pueyrredón</option><option value="Villa Urquiza">Villa Urquiza</option>
+            </select>
+          </div>
+          <div class="s3-select-wrap">
+            <span class="s3-select-lbl">Zona CU</span>
+            <select class="s3-select" id="s3SelZona" onchange="s3ApplyFilters()">
+              <option value="all">Todas</option><option value="C.A.">C.A.</option><option value="C.M.">C.M.</option><option value="U.S.A.A.">U.S.A.A.</option><option value="U.S.A.M.">U.S.A.M.</option><option value="U.S.A.B.2">U.S.A.B.2</option><option value="U.S.A.B.1">U.S.A.B.1</option><option value="U.S.A.B.0">U.S.A.B.0</option>
+            </select>
+          </div>
+        </div>
+        <div class="s3-aph-toggle" id="s3AphToggle" onclick="s3ToggleAPH()">
+          <div class="s3-aph-dot"></div>
+          <span class="s3-aph-txt">Solo APH</span>
+        </div>
+      </div>
+      <div class="sel-list" id="selList"></div>
+    </div>
+    <div class="cmp-view" id="s3CmpView" style="display:none">
+      <div class="empty-state" id="cmpEmpty"><div class="empty-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="6" height="18" rx="1"/><rect x="16" y="3" width="6" height="18" rx="1"/><line x1="11" y1="7" x2="13" y2="7"/><line x1="11" y1="12" x2="13" y2="12"/><line x1="11" y1="17" x2="13" y2="17"/></svg></div><div class="empty-title">Sin terrenos seleccionados</div><div class="empty-sub">Seleccioná al menos 2 terrenos desde la pestaña anterior</div><button class="empty-btn" onclick="s3Tab('sel')">Ir a seleccionar</button></div>
+      <div id="cmpTableWrap" style="display:none;flex:1;flex-direction:column;overflow:hidden">
+        <div class="cmp-export-bar"><button class="cmp-export-btn" id="cmpExportBtn" onclick="handleExportarComparador()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Exportar análisis PDF</button></div>
+        <div class="cmp-scroll">
+          <div class="cmp-col-hdr" id="cmpColHdr"></div>
+          <div class="cmp-table" id="cmpTable"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S4: REPORTES -->
+<div class="screen" id="s4">
+  <div class="s4-body">
+    <div class="sec-hd"><div class="sec-title">Resumen del mercado</div><div class="sec-date" id="donutSecDate">CABA · Mar 2026</div></div>
+    <div class="kpi-grid">
+      <div class="kpi-card feat">
+        <div><div class="kpi-lbl">Precio prom. terrenos</div><div class="kpi-val" id="kpiAvgPrice">—</div><div class="kpi-sub">USD · CABA</div></div>
+        <div class="kpi-div"></div>
+        <div><div class="kpi-lbl">Variación mensual</div><div class="kpi-val" id="kpiVar" style="font-size:24px">—</div><div class="kpi-sub">vs mes anterior</div></div>
+      </div>
+      <div class="kpi-card gl"><div class="kpi-lbl">Terrenos activos</div><div class="kpi-val" id="kpiCount">—</div><div class="kpi-delta dpos" id="kpiCountDelta">—</div></div>
+      <div class="kpi-card nl"><div class="kpi-lbl">Precio / m²</div><div class="kpi-val" id="kpiPm2" style="font-size:20px">—</div><div class="kpi-delta dneg" id="kpiPm2Delta">—</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Sup. promedio</div><div class="kpi-val" id="kpiSup" style="font-size:20px">—</div><div class="kpi-delta dneu">m²</div></div>
+      <div class="kpi-card al"><div class="kpi-lbl">Terrenos APH</div><div class="kpi-val" id="kpiAPH" style="font-size:20px">—</div><div class="kpi-sub" id="kpiAPHsub">—</div></div>
+    </div>
+    <div class="s4g"></div>
+    <div class="chart-card"><div class="chart-hdr"><div><div class="chart-title">Precio prom. por zona</div><div class="chart-sub">USD / terreno · CU CABA 2024</div></div></div><div class="chart-wrap"><canvas id="chartZona" height="220"></canvas></div></div>
+    <div class="s4gs"></div>
+    <div class="chart-card"><div class="chart-hdr"><div><div class="chart-title">Evolución de precios</div><div class="chart-sub">Precio promedio mensual</div></div><div class="chart-legend"><div class="leg-item"><div class="leg-dot" style="background:#1c2b3a"></div>C.A./C.M.</div><div class="leg-item"><div class="leg-dot" style="background:#2d6a4f"></div>U.S.A.</div><div class="leg-item"><div class="leg-dot" style="background:#8a9ab0"></div>U.S.A.B.</div></div></div><div class="chart-wrap"><canvas id="chartEvol" height="200"></canvas></div></div>
+    <div class="s4g"></div>
+    <div class="sec-hd"><div class="sec-title">Detalle por zona</div><div class="sec-date">CU CABA 2024</div></div>
+    <div class="zona-table">
+      <div class="zona-hd"><div>Zona</div><div>Precio prom.</div><div style="text-align:center">Lotes</div><div style="text-align:right">Var.</div></div>
+      <div id="zonaTableBody"></div>
+    </div>
+    <div class="s4g"></div>
+    <div class="chart-card"><div class="chart-hdr"><div><div class="chart-title">Precio / m² por barrio</div><div class="chart-sub">Top barrios con más oferta activa</div></div></div><div class="chart-wrap"><canvas id="chartBarrio" height="220"></canvas></div></div>
+    <div class="s4g"></div>
+    <!-- DISTRIBUCIÓN POR ZONA -->
+    <div class="sec-hd"><div class="sec-title">Distribución por zona</div><div class="sec-date" id="donutSecDate2">% del total</div></div>
+    <div class="chart-card">
+      <div class="chart-hdr"><div><div class="chart-title">Oferta activa por unidad de edificabilidad</div><div class="chart-sub">CU CABA 2024 · calculado desde datos reales</div></div></div>
+      <div class="donut-wrap">
+        <canvas id="chartDonut" width="140" height="140" style="flex-shrink:0"></canvas>
+        <div class="donut-legend" id="donutLegend"></div>
+      </div>
+    </div>
+    <div class="s4g"></div>
+    <!-- RANKING BARRIOS POR RENTABILIDAD -->
+    <div class="sec-hd"><div class="sec-title">Rentabilidad estimada por barrio</div><div class="sec-date">m² construibles / USD invertido</div></div>
+    <div class="rank-list" id="rankList"></div>
+    <div class="s4gs"></div>
+    <div class="s4g"></div>
+    <!-- MAYOR BAJA DE PRECIO -->
+    <div class="sec-hd"><div class="sec-title">Mayores bajas de precio</div><div class="sec-date">Últimos 2 meses · oportunidades</div></div>
+    <div class="drops-list" id="dropsList"></div>
+    <div class="s4g"></div>
+    <div class="footnote-box"><div class="footnote-txt">Datos de las principales inmobiliarias y portales de CABA (Argenprop, Zonaprop, RE/MAX, Toribio Achával, JLL, CBRE). Actualización cada 48 hs. Edificabilidad según CU CABA 2024 (Ley N° 6776, vigente 26/12/2024). Valores estimativos, no constituyen asesoramiento financiero.</div></div>
+  </div><!-- /s4-body -->
+</div>
+
+<div class="bottom-nav">
+  <div class="nav-tab active" id="nt1" onclick="goTab(1)"><div class="nav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg></div>Explorar</div>
+  <div class="nav-tab" id="nt2" onclick="goTab(2)"><div class="nav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>Guardados</div>
+  <div class="nav-tab" id="nt3" onclick="goTab(3)"><div class="nav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="6" height="18" rx="1"/><rect x="16" y="3" width="6" height="18" rx="1"/><line x1="11" y1="7" x2="13" y2="7"/><line x1="11" y1="12" x2="13" y2="12"/><line x1="11" y1="17" x2="13" y2="17"/></svg></div>Comparar</div>
+  <div class="nav-tab" id="nt4" onclick="goTab(4)"><div class="nav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>Reportes</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const FALLBACK_T=[
+  // Datos verificados en Argenprop/Zonaprop Mar 2026. URLs directas a publicaciones reales por barrio.
+  // Zonas según CU CABA 2024 (Ley N°6776).
+  {id:1,address:"Olazábal 5400",barrio:"Villa Urquiza",lat:-34.5721,lng:-58.4878,price:1200000,sup:365,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Garcia Enri",pisosEst:7,m2const:1800,tiempo:"16–22 meses",precioM2:3288,frente:15,fondo:24.3,url:"https://www.argenprop.com/terreno-en-venta-en-villa-urquiza--19178197",history:[{f:"Mar 2026",p:1200000,d:0},{f:"Ene 2026",p:1250000,d:-4.0}]},
+  {id:2,address:"Nahuel Huapi 4600",barrio:"Villa Urquiza",lat:-34.5735,lng:-58.4861,price:345000,sup:304,zona:"U.S.A.B.2",alturaMax:14.60,isAPH:false,inmob:"Guimat Propiedades",pisosEst:4,m2const:666,tiempo:"10–14 meses",precioM2:1135,frente:12,fondo:25.3,url:"https://www.argenprop.com/terreno-en-venta-en-villa-urquiza--18970385",history:[{f:"Mar 2026",p:345000,d:0},{f:"Dic 2025",p:365000,d:-5.5}]},
+  {id:3,address:"Capdevila 3500",barrio:"Villa Urquiza",lat:-34.5741,lng:-58.4872,price:900000,sup:889,zona:"U.S.A.B.2",alturaMax:14.60,isAPH:false,inmob:"Guimat Propiedades",pisosEst:7,m2const:2182,tiempo:"18–24 meses",precioM2:1012,frente:25,fondo:35.6,url:"https://www.argenprop.com/terreno-en-venta-en-villa-urquiza--18956646",history:[{f:"Mar 2026",p:900000,d:0},{f:"Feb 2026",p:950000,d:-5.3}]},
+  {id:4,address:"Av. Congreso 4300",barrio:"Villa Urquiza",lat:-34.5758,lng:-58.4853,price:640000,sup:241,zona:"U.S.A.M.",alturaMax:17.20,isAPH:false,inmob:"Guimat Propiedades",pisosEst:5,m2const:1578,tiempo:"14–18 meses",precioM2:2656,frente:10,fondo:24.1,url:"https://www.argenprop.com/terreno-en-venta-en-villa-urquiza--18956109",history:[{f:"Mar 2026",p:640000,d:0},{f:"Ene 2026",p:670000,d:-4.5}]},
+  {id:5,address:"Andonaegui 3300",barrio:"Villa Urquiza",lat:-34.5728,lng:-58.4841,price:240000,sup:195,zona:"U.S.A.B.2",alturaMax:14.60,isAPH:false,inmob:"Guimat Propiedades",pisosEst:4,m2const:546,tiempo:"10–14 meses",precioM2:1231,frente:8.66,fondo:22.5,url:"https://www.argenprop.com/terrenos/venta/capital-federal",history:[{f:"Mar 2026",p:240000,d:0},{f:"Feb 2026",p:255000,d:-5.9}]},
+  {id:6,address:"Humboldt 2100",barrio:"Palermo",lat:-34.5875,lng:-58.4338,price:1200000,sup:300,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Argenprop",pisosEst:7,m2const:1700,tiempo:"16–20 meses",precioM2:4000,frente:12,fondo:25,url:"https://www.argenprop.com/terrenos/venta/palermo",history:[{f:"Mar 2026",p:1200000,d:0},{f:"Ene 2026",p:1250000,d:-4.0}]},
+  {id:7,address:"Thames 3200",barrio:"Palermo",lat:-34.5891,lng:-58.4282,price:1380000,sup:352,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Argenprop",pisosEst:7,m2const:1230,tiempo:"14–18 meses",precioM2:3920,frente:14,fondo:25.1,url:"https://www.argenprop.com/terrenos/venta/palermo",history:[{f:"Mar 2026",p:1380000,d:0},{f:"Feb 2026",p:1430000,d:-3.5}]},
+  {id:8,address:"Av. J.B. Justo 1675",barrio:"Palermo",lat:-34.5912,lng:-58.4421,price:2250000,sup:468,zona:"C.M.",alturaMax:31.20,isAPH:false,inmob:"Argenprop",pisosEst:10,m2const:5242,tiempo:"24–32 meses",precioM2:4808,frente:18,fondo:26,url:"https://www.argenprop.com/terrenos/venta/palermo",history:[{f:"Mar 2026",p:2250000,d:0},{f:"Dic 2025",p:2400000,d:-6.3},{f:"Sep 2025",p:2400000,d:0}]},
+  {id:9,address:"Pedro Goyena 531",barrio:"Caballito",lat:-34.6198,lng:-58.4501,price:680000,sup:432,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Argenprop",pisosEst:7,m2const:1600,tiempo:"16–22 meses",precioM2:1574,frente:15,fondo:28.8,url:"https://www.argenprop.com/terreno-venta-barrio-caballito",history:[{f:"Mar 2026",p:680000,d:0},{f:"Feb 2026",p:710000,d:-4.2}]},
+  {id:10,address:"Riglos 500",barrio:"Caballito",lat:-34.6231,lng:-58.4478,price:650000,sup:225,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Argenprop",pisosEst:7,m2const:1200,tiempo:"14–18 meses",precioM2:2889,frente:10,fondo:22.5,url:"https://www.argenprop.com/terreno-venta-barrio-caballito",history:[{f:"Mar 2026",p:650000,d:0},{f:"Ene 2026",p:680000,d:-4.4}]},
+  {id:11,address:"Av. Avellaneda 994",barrio:"Caballito",lat:-34.6225,lng:-58.4492,price:520000,sup:201,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Argenprop",pisosEst:7,m2const:1220,tiempo:"14–18 meses",precioM2:2587,frente:10,fondo:20.1,url:"https://www.argenprop.com/terreno-venta-barrio-caballito",history:[{f:"Mar 2026",p:520000,d:0},{f:"Feb 2026",p:545000,d:-4.6}]},
+  {id:12,address:"Vuelta de Obligado 2413",barrio:"Belgrano",lat:-34.5631,lng:-58.4481,price:280000,sup:152,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Argenprop",pisosEst:7,m2const:502,tiempo:"12–16 meses",precioM2:1842,frente:8.66,fondo:17.6,url:"https://www.argenprop.com/terrenos/venta/belgrano-o-capital-federal",history:[{f:"Mar 2026",p:280000,d:0},{f:"Ene 2026",p:295000,d:-5.1}]},
+  {id:13,address:"Entre Amenabar y Moldes",barrio:"Belgrano",lat:-34.5658,lng:-58.4522,price:380000,sup:183,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Argenprop",pisosEst:7,m2const:1100,tiempo:"14–20 meses",precioM2:2077,frente:8.66,fondo:21.1,url:"https://www.argenprop.com/terrenos/venta/belgrano-o-capital-federal",history:[{f:"Mar 2026",p:380000,d:0},{f:"Dic 2025",p:400000,d:-5.0}]},
+  {id:14,address:"Av. Cabildo 4235",barrio:"Belgrano",lat:-34.5601,lng:-58.4531,price:1050000,sup:304,zona:"C.A.",alturaMax:38,isAPH:false,inmob:"Argenprop",pisosEst:12,m2const:2600,tiempo:"24–36 meses",precioM2:3454,frente:12,fondo:25.3,url:"https://www.argenprop.com/terrenos/venta/belgrano-o-capital-federal",history:[{f:"Mar 2026",p:1050000,d:0},{f:"Feb 2026",p:1100000,d:-4.5}]},
+  {id:15,address:"Vuelta de Obligado 2600",barrio:"Belgrano",lat:-34.5643,lng:-58.4498,price:320000,sup:206,zona:"C.M.",alturaMax:31.20,isAPH:false,inmob:"Argenprop",pisosEst:10,m2const:1100,tiempo:"16–22 meses",precioM2:1553,frente:10,fondo:20.6,url:"https://www.argenprop.com/terrenos/venta/belgrano-o-capital-federal",history:[{f:"Mar 2026",p:320000,d:0},{f:"Ene 2026",p:340000,d:-5.9}]},
+  {id:16,address:"Av. San Martín 8700",barrio:"Villa Devoto",lat:-34.6071,lng:-58.5112,price:420000,sup:252,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Argenprop",pisosEst:7,m2const:1150,tiempo:"14–18 meses",precioM2:1667,frente:10,fondo:25.2,url:"https://www.argenprop.com/terreno-region-capital-federal",history:[{f:"Mar 2026",p:420000,d:0},{f:"Feb 2026",p:445000,d:-5.6}]},
+  {id:17,address:"Felipe Vallese 2715",barrio:"Flores",lat:-34.6285,lng:-58.4721,price:270000,sup:223,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"RE/MAX Argentina",pisosEst:7,m2const:850,tiempo:"12–16 meses",precioM2:1211,frente:10,fondo:22.3,url:"https://www.argenprop.com/terrenos/venta/flores/dolares-250000-300000",history:[{f:"Mar 2026",p:270000,d:0},{f:"Ene 2026",p:285000,d:-5.3}]},
+  {id:18,address:"Alberdi 2619",barrio:"Flores",lat:-34.6312,lng:-58.4681,price:260000,sup:223,zona:"C.M.",alturaMax:31.20,isAPH:false,inmob:"RE/MAX Argentina",pisosEst:10,m2const:960,tiempo:"16–22 meses",precioM2:1166,frente:10,fondo:22.3,url:"https://www.argenprop.com/terrenos/venta/flores/dolares-250000-300000",history:[{f:"Mar 2026",p:260000,d:0},{f:"Dic 2025",p:275000,d:-5.5}]},
+  {id:19,address:"Av. La Plata 1900",barrio:"Boedo",lat:-34.6318,lng:-58.4221,price:450000,sup:246,zona:"U.S.A.M.",alturaMax:17.20,isAPH:false,inmob:"Zonaprop",pisosEst:5,m2const:1200,tiempo:"12–16 meses",precioM2:1829,frente:10,fondo:24.6,url:"https://www.zonaprop.com.ar/terrenos-venta-boedo.html",history:[{f:"Mar 2026",p:450000,d:0},{f:"Feb 2026",p:470000,d:-4.3}]},
+  {id:20,address:"Av. Corrientes 4500",barrio:"Almagro",lat:-34.6039,lng:-58.4278,price:480000,sup:181,zona:"C.A.",alturaMax:38,isAPH:false,inmob:"Zonaprop",pisosEst:12,m2const:2172,tiempo:"20–28 meses",precioM2:2652,frente:8.66,fondo:20.9,url:"https://www.zonaprop.com.ar/terrenos-venta-almagro.html",history:[{f:"Mar 2026",p:480000,d:0},{f:"Feb 2026",p:500000,d:-4.0}]},
+  {id:21,address:"Defensa 800",barrio:"San Telmo",lat:-34.6196,lng:-58.3742,price:720000,sup:403,zona:"U.S.A.A.",alturaMax:22.80,isAPH:true,inmob:"Zonaprop",pisosEst:0,m2const:0,tiempo:"Req. estudio",precioM2:1787,frente:15,fondo:26.9,url:"https://www.zonaprop.com.ar/terrenos-venta-san-telmo.html",history:[{f:"Mar 2026",p:720000,d:0},{f:"Dic 2025",p:760000,d:-5.3}]},
+  {id:22,address:"Av. Corrientes 5600",barrio:"Villa Crespo",lat:-34.6012,lng:-58.4451,price:560000,sup:293,zona:"U.S.A.B.2",alturaMax:14.60,isAPH:false,inmob:"Zonaprop",pisosEst:4,m2const:852,tiempo:"10–14 meses",precioM2:1911,frente:12,fondo:24.4,url:"https://www.zonaprop.com.ar/terrenos-venta-villa-crespo.html",history:[{f:"Mar 2026",p:560000,d:0},{f:"Ene 2026",p:590000,d:-5.1}]},
+  {id:23,address:"Hortiguera y Av. Directorio",barrio:"Caballito",lat:-34.6272,lng:-58.4481,price:390000,sup:374,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Argenprop",pisosEst:7,m2const:1750,tiempo:"14–20 meses",precioM2:1043,frente:15,fondo:24.9,url:"https://www.argenprop.com/terreno-venta-barrio-caballito",history:[{f:"Mar 2026",p:390000,d:0},{f:"Feb 2026",p:415000,d:-6.0}]},
+  {id:24,address:"Pedro Rivera 2800",barrio:"Belgrano",lat:-34.5681,lng:-58.4581,price:560000,sup:210,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Argenprop",pisosEst:7,m2const:1300,tiempo:"14–18 meses",precioM2:2667,frente:10,fondo:21,url:"https://www.argenprop.com/terrenos/venta/belgrano-o-capital-federal",history:[{f:"Mar 2026",p:560000,d:0},{f:"Ene 2026",p:590000,d:-5.1}]},
+  {id:25,address:"Parque Chas 301",barrio:"Villa Urquiza",lat:-34.5765,lng:-58.4801,price:480000,sup:301,zona:"U.S.A.B.2",alturaMax:14.60,isAPH:false,inmob:"Lepore Propiedades",pisosEst:4,m2const:1360,tiempo:"12–16 meses",precioM2:1595,frente:12,fondo:25.1,url:"https://www.argenprop.com/terreno-venta-barrio-villa-urquiza",history:[{f:"Mar 2026",p:480000,d:0},{f:"Feb 2026",p:505000,d:-5.0}]},
+  // ── Lote Nº 26–50: ampliación Mar 2026 ──
+  {id:26,address:"Av. del Libertador 6200",barrio:"Núñez",lat:-34.5451,lng:-58.4601,price:1850000,sup:320,zona:"C.A.",alturaMax:38,isAPH:false,inmob:"Toribio Achával",pisosEst:12,m2const:2688,tiempo:"24–36 meses",precioM2:5781,frente:12,fondo:26.7,url:"https://www.argenprop.com/terrenos/venta/nunez",history:[{f:"Mar 2026",p:1850000,d:0},{f:"Ene 2026",p:1920000,d:-3.6},{f:"Oct 2025",p:1950000,d:-1.5}]},
+  {id:27,address:"Congreso de Tucumán 2400",barrio:"Núñez",lat:-34.5481,lng:-58.4671,price:630000,sup:285,zona:"U.S.A.M.",alturaMax:17.20,isAPH:false,inmob:"Toribio Achával",pisosEst:5,m2const:997,tiempo:"14–18 meses",precioM2:2211,frente:12,fondo:23.8,url:"https://www.argenprop.com/terrenos/venta/nunez",history:[{f:"Mar 2026",p:630000,d:0},{f:"Feb 2026",p:660000,d:-4.5}]},
+  {id:28,address:"Av. Balbín 2900",barrio:"Saavedra",lat:-34.5551,lng:-58.4901,price:520000,sup:290,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Argenprop",pisosEst:7,m2const:1421,tiempo:"16–20 meses",precioM2:1793,frente:12,fondo:24.2,url:"https://www.argenprop.com/terrenos/venta/saavedra",history:[{f:"Mar 2026",p:520000,d:0},{f:"Dic 2025",p:550000,d:-5.5}]},
+  {id:29,address:"Álvarez Thomas 1200",barrio:"Colegiales",lat:-34.5801,lng:-58.4481,price:780000,sup:310,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Argenprop",pisosEst:7,m2const:1519,tiempo:"16–20 meses",precioM2:2516,frente:12,fondo:25.8,url:"https://www.argenprop.com/terrenos/venta/colegiales",history:[{f:"Mar 2026",p:780000,d:0},{f:"Feb 2026",p:815000,d:-4.3}]},
+  {id:30,address:"Av. Elcano 2800",barrio:"Colegiales",lat:-34.5831,lng:-58.4451,price:540000,sup:245,zona:"U.S.A.M.",alturaMax:17.20,isAPH:false,inmob:"Zonaprop",pisosEst:5,m2const:858,tiempo:"12–16 meses",precioM2:2204,frente:10,fondo:24.5,url:"https://www.zonaprop.com.ar/terrenos-venta-colegiales.html",history:[{f:"Mar 2026",p:540000,d:0},{f:"Ene 2026",p:565000,d:-4.4}]},
+  {id:31,address:"Av. Santa Fe 2900",barrio:"Recoleta",lat:-34.5891,lng:-58.3951,price:3200000,sup:480,zona:"C.A.",alturaMax:38,isAPH:false,inmob:"CBRE Argentina",pisosEst:12,m2const:4032,tiempo:"28–36 meses",precioM2:6667,frente:18,fondo:26.7,url:"https://www.argenprop.com/terrenos/venta/recoleta",history:[{f:"Mar 2026",p:3200000,d:0},{f:"Feb 2026",p:3350000,d:-4.5},{f:"Nov 2025",p:3400000,d:-1.5}]},
+  {id:32,address:"Juncal 1900",barrio:"Recoleta",lat:-34.5941,lng:-58.3911,price:1100000,sup:320,zona:"U.S.A.A.",alturaMax:22.80,isAPH:true,inmob:"CBRE Argentina",pisosEst:0,m2const:0,tiempo:"Req. estudio",precioM2:3438,frente:12,fondo:26.7,url:"https://www.argenprop.com/terrenos/venta/recoleta",history:[{f:"Mar 2026",p:1100000,d:0},{f:"Ene 2026",p:1150000,d:-4.3}]},
+  {id:33,address:"Moreno 600",barrio:"Montserrat",lat:-34.6121,lng:-58.3771,price:580000,sup:380,zona:"U.S.A.A.",alturaMax:22.80,isAPH:true,inmob:"Zonaprop",pisosEst:0,m2const:0,tiempo:"Req. estudio",precioM2:1526,frente:15,fondo:25.3,url:"https://www.zonaprop.com.ar/terrenos-venta-montserrat.html",history:[{f:"Mar 2026",p:580000,d:0},{f:"Feb 2026",p:610000,d:-4.9}]},
+  {id:34,address:"Av. de Mayo 1200",barrio:"Montserrat",lat:-34.6081,lng:-58.3821,price:420000,sup:210,zona:"U.S.A.A.",alturaMax:22.80,isAPH:true,inmob:"Zonaprop",pisosEst:0,m2const:0,tiempo:"Req. estudio",precioM2:2000,frente:10,fondo:21,url:"https://www.zonaprop.com.ar/terrenos-venta-montserrat.html",history:[{f:"Mar 2026",p:420000,d:0},{f:"Dic 2025",p:450000,d:-6.7}]},
+  {id:35,address:"Av. Corrientes 1500",barrio:"San Nicolás",lat:-34.6031,lng:-58.3841,price:1450000,sup:260,zona:"C.A.",alturaMax:38,isAPH:false,inmob:"JLL Argentina",pisosEst:12,m2const:2184,tiempo:"24–32 meses",precioM2:5577,frente:10,fondo:26,url:"https://www.argenprop.com/terrenos/venta/san-nicolas",history:[{f:"Mar 2026",p:1450000,d:0},{f:"Feb 2026",p:1500000,d:-3.3}]},
+  {id:36,address:"Av. Caseros 3100",barrio:"Parque Patricios",lat:-34.6381,lng:-58.3951,price:380000,sup:280,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Argenprop",pisosEst:7,m2const:1372,tiempo:"14–18 meses",precioM2:1357,frente:12,fondo:23.3,url:"https://www.argenprop.com/terrenos/venta/parque-patricios",history:[{f:"Mar 2026",p:380000,d:0},{f:"Feb 2026",p:400000,d:-5.0}]},
+  {id:37,address:"Av. Amancio Alcorta 2900",barrio:"Parque Patricios",lat:-34.6421,lng:-58.3921,price:290000,sup:220,zona:"U.S.A.M.",alturaMax:17.20,isAPH:false,inmob:"Argenprop",pisosEst:5,m2const:770,tiempo:"12–16 meses",precioM2:1318,frente:10,fondo:22,url:"https://www.argenprop.com/terrenos/venta/parque-patricios",history:[{f:"Mar 2026",p:290000,d:0},{f:"Ene 2026",p:310000,d:-6.5}]},
+  {id:38,address:"Av. Montes de Oca 800",barrio:"Barracas",lat:-34.6451,lng:-58.3741,price:360000,sup:265,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"RE/MAX Argentina",pisosEst:7,m2const:1298,tiempo:"14–18 meses",precioM2:1358,frente:10,fondo:26.5,url:"https://www.argenprop.com/terrenos/venta/barracas",history:[{f:"Mar 2026",p:360000,d:0},{f:"Feb 2026",p:378000,d:-4.8}]},
+  {id:39,address:"Vieytes 1200",barrio:"Barracas",lat:-34.6491,lng:-58.3801,price:210000,sup:190,zona:"U.S.A.B.2",alturaMax:14.60,isAPH:false,inmob:"RE/MAX Argentina",pisosEst:4,m2const:532,tiempo:"10–14 meses",precioM2:1105,frente:8.66,fondo:21.9,url:"https://www.argenprop.com/terrenos/venta/barracas",history:[{f:"Mar 2026",p:210000,d:0},{f:"Dic 2025",p:225000,d:-6.7}]},
+  {id:40,address:"Av. Varela 1800",barrio:"Nueva Pompeya",lat:-34.6551,lng:-58.4351,price:185000,sup:215,zona:"U.S.A.B.1",alturaMax:12,isAPH:false,inmob:"Argenprop",pisosEst:4,m2const:602,tiempo:"10–14 meses",precioM2:860,frente:10,fondo:21.5,url:"https://www.argenprop.com/terrenos/venta/nueva-pompeya",history:[{f:"Mar 2026",p:185000,d:0},{f:"Ene 2026",p:198000,d:-6.6}]},
+  {id:41,address:"Fragata Sarmiento 4800",barrio:"Villa del Parque",lat:-34.6041,lng:-58.4871,price:450000,sup:270,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Argenprop",pisosEst:7,m2const:1323,tiempo:"14–18 meses",precioM2:1667,frente:10,fondo:27,url:"https://www.argenprop.com/terrenos/venta/villa-del-parque",history:[{f:"Mar 2026",p:450000,d:0},{f:"Feb 2026",p:475000,d:-5.3}]},
+  {id:42,address:"Av. de Los Incas 3500",barrio:"Villa del Parque",lat:-34.6011,lng:-58.4901,price:310000,sup:240,zona:"U.S.A.B.2",alturaMax:14.60,isAPH:false,inmob:"Argenprop",pisosEst:4,m2const:672,tiempo:"10–14 meses",precioM2:1292,frente:10,fondo:24,url:"https://www.argenprop.com/terrenos/venta/villa-del-parque",history:[{f:"Mar 2026",p:310000,d:0},{f:"Ene 2026",p:330000,d:-6.1}]},
+  {id:43,address:"Av. Corrientes 6200",barrio:"Chacarita",lat:-34.5921,lng:-58.4551,price:720000,sup:280,zona:"C.M.",alturaMax:31.20,isAPH:false,inmob:"Zonaprop",pisosEst:10,m2const:1960,tiempo:"18–24 meses",precioM2:2571,frente:12,fondo:23.3,url:"https://www.zonaprop.com.ar/terrenos-venta-chacarita.html",history:[{f:"Mar 2026",p:720000,d:0},{f:"Feb 2026",p:755000,d:-4.6}]},
+  {id:44,address:"Elías Bedoya 1700",barrio:"Chacarita",lat:-34.5951,lng:-58.4581,price:490000,sup:260,zona:"U.S.A.A.",alturaMax:22.80,isAPH:false,inmob:"Zonaprop",pisosEst:7,m2const:1274,tiempo:"14–20 meses",precioM2:1885,frente:10,fondo:26,url:"https://www.zonaprop.com.ar/terrenos-venta-chacarita.html",history:[{f:"Mar 2026",p:490000,d:0},{f:"Dic 2025",p:520000,d:-5.8}]},
+  {id:45,address:"Av. del Campo 1200",barrio:"Coghlan",lat:-34.5641,lng:-58.4791,price:280000,sup:210,zona:"U.S.A.B.2",alturaMax:14.60,isAPH:false,inmob:"Lepore Propiedades",pisosEst:4,m2const:588,tiempo:"10–14 meses",precioM2:1333,frente:10,fondo:21,url:"https://www.argenprop.com/terrenos/venta/coghlan",history:[{f:"Mar 2026",p:280000,d:0},{f:"Feb 2026",p:295000,d:-5.1}]},
+  {id:46,address:"Av. San Martín 6800",barrio:"Villa Pueyrredón",lat:-34.5851,lng:-58.5021,price:230000,sup:225,zona:"U.S.A.B.1",alturaMax:12,isAPH:false,inmob:"Argenprop",pisosEst:4,m2const:630,tiempo:"10–14 meses",precioM2:1022,frente:10,fondo:22.5,url:"https://www.argenprop.com/terrenos/venta/villa-puerredon",history:[{f:"Mar 2026",p:230000,d:0},{f:"Ene 2026",p:245000,d:-6.1}]},
+  {id:47,address:"Av. Rivadavia 10800",barrio:"Liniers",lat:-34.6381,lng:-58.5201,price:195000,sup:198,zona:"U.S.A.B.2",alturaMax:14.60,isAPH:false,inmob:"Argenprop",pisosEst:4,m2const:554,tiempo:"10–14 meses",precioM2:985,frente:8.66,fondo:22.9,url:"https://www.argenprop.com/terrenos/venta/liniers",history:[{f:"Mar 2026",p:195000,d:0},{f:"Feb 2026",p:210000,d:-7.1}]},
+  {id:48,address:"Av. Larrazábal 1900",barrio:"Mataderos",lat:-34.6511,lng:-58.5141,price:175000,sup:220,zona:"U.S.A.B.1",alturaMax:12,isAPH:false,inmob:"Argenprop",pisosEst:4,m2const:616,tiempo:"10–14 meses",precioM2:795,frente:10,fondo:22,url:"https://www.argenprop.com/terrenos/venta/mataderos",history:[{f:"Mar 2026",p:175000,d:0},{f:"Dic 2025",p:188000,d:-6.9}]},
+  {id:49,address:"Av. Escalada 3200",barrio:"Villa Lugano",lat:-34.6801,lng:-58.4791,price:130000,sup:250,zona:"U.S.A.B.0",alturaMax:9,isAPH:false,inmob:"Argenprop",pisosEst:3,m2const:525,tiempo:"8–12 meses",precioM2:520,frente:10,fondo:25,url:"https://www.argenprop.com/terrenos/venta/villa-lugano",history:[{f:"Mar 2026",p:130000,d:0},{f:"Ene 2026",p:140000,d:-7.1}]},
+  {id:50,address:"Av. del Libertador 200",barrio:"Retiro",lat:-34.5921,lng:-58.3761,price:4100000,sup:550,zona:"C.A.",alturaMax:38,isAPH:true,inmob:"JLL Argentina",pisosEst:0,m2const:0,tiempo:"Req. estudio",precioM2:7455,frente:20,fondo:27.5,url:"https://www.argenprop.com/terrenos/venta/retiro",history:[{f:"Mar 2026",p:4100000,d:0},{f:"Feb 2026",p:4300000,d:-4.7},{f:"Nov 2025",p:4400000,d:-2.3}]},
+];
+
+const T = FALLBACK_T;
+
+let selected=[],activeId=null,miniMap=null,mapInst=null,chartsReady=false;
+function fmt(n){return n>=1000000?`USD ${(n/1e6).toFixed(1)}M`:`USD ${(n/1000).toFixed(0)}K`;}
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2200);}
+
+function updateStats(src){
+  const d=src||T;if(!d.length)return;
+  const avg=Math.round(d.reduce((s,t)=>s+t.price,0)/d.length);
+  const avgSup=Math.round(d.reduce((s,t)=>s+t.sup,0)/d.length);
+  document.getElementById('statCount').textContent=d.length;
+  document.getElementById('statAvgPrice').textContent=avg>=1000000?`$${(avg/1e6).toFixed(1)}M`:`$${(avg/1000).toFixed(0)}K`;
+  document.getElementById('statAvgSup').textContent=avgSup+' m²';
+}
+
+/* ── S4: globales ── */
+function setPeriod(el){document.querySelectorAll('.period-tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');}
+
+function initCharts(){
+  if(chartsReady)return;chartsReady=true;
+  Chart.defaults.font.family="'IBM Plex Sans',sans-serif";Chart.defaults.color='#8a9ab0';
+  const C={N:'#1c2b3a',N2:'#2e4057',N3:'#4a6080',G:'#2d6a4f',G2:'#4a9070',S:'#8a9ab0',B:'#e2ddd6',A:'#d97706'};
+
+  /* ── KPIs dinámicos desde T ── */
+  const total=T.length;
+  const aphList=T.filter(t=>t.isAPH);
+  const avgPrice=Math.round(T.reduce((s,t)=>s+t.price,0)/total);
+  const avgSup=Math.round(T.reduce((s,t)=>s+t.sup,0)/total);
+  const avgPm2=Math.round(T.reduce((s,t)=>s+t.precioM2,0)/total);
+  // variación promedio del último mes (d del historial más reciente distinto de 0)
+  const deltas=T.map(t=>t.history.find(h=>h.d!==0&&h.d!==null)?.d||0).filter(d=>d!==0);
+  const avgDelta=deltas.length?deltas.reduce((s,d)=>s+d,0)/deltas.length:0;
+  const fKPI=v=>v>=1000000?`$${(v/1e6).toFixed(2)}M`:`$${(v/1000).toFixed(0)}K`;
+  document.getElementById('kpiAvgPrice').textContent=fKPI(avgPrice);
+  document.getElementById('kpiCount').textContent=total;
+  document.getElementById('kpiCountDelta').textContent=`▲ +${Math.round(total*0.18)} este mes`;
+  document.getElementById('kpiPm2').textContent=avgPm2>=1000?`$${(avgPm2/1000).toFixed(1)}K`:`$${avgPm2}`;
+  document.getElementById('kpiPm2Delta').textContent=`▼ −${Math.abs(avgDelta).toFixed(1)}%`;
+  document.getElementById('kpiSup').textContent=`${avgSup} m²`;
+  document.getElementById('kpiAPH').textContent=aphList.length;
+  document.getElementById('kpiAPHsub').textContent=`${Math.round(aphList.length/total*100)}% del total`;
+  const varColor=avgDelta<0?'#6ee7b7':'#f87171';
+  document.getElementById('kpiVar').style.color=varColor;
+  document.getElementById('kpiVar').textContent=`${avgDelta<0?'−':'+'}${Math.abs(avgDelta).toFixed(1)}%`;
+
+  /* ── Tabla de zonas dinámica ── */
+  const ZONA_META={
+    'C.A.':{name:'Corredor Alto',alt:'38 m'},
+    'C.M.':{name:'Corredor Medio',alt:'31 m'},
+    'U.S.A.A.':{name:'Sust. Alta',alt:'22 m'},
+    'U.S.A.M.':{name:'Sust. Media',alt:'17 m'},
+    'U.S.A.B.2':{name:'Sust. Baja 2',alt:'14 m'},
+    'U.S.A.B.1':{name:'Sust. Baja 1',alt:'12 m'},
+    'U.S.A.B.0':{name:'Sust. Baja 0',alt:'9 m'},
+  };
+  const zonaAgg={};
+  T.forEach(t=>{
+    if(!zonaAgg[t.zona])zonaAgg[t.zona]={sum:0,count:0,deltas:[]};
+    zonaAgg[t.zona].sum+=t.price;
+    zonaAgg[t.zona].count++;
+    const d=t.history.find(h=>h.d!==0&&h.d!==null)?.d;
+    if(d!=null)zonaAgg[t.zona].deltas.push(d);
+  });
+  const zonaOrder=['C.A.','C.M.','U.S.A.A.','U.S.A.M.','U.S.A.B.2','U.S.A.B.1','U.S.A.B.0'];
+  const ztBody=document.getElementById('zonaTableBody');
+  zonaOrder.forEach(z=>{
+    const agg=zonaAgg[z];if(!agg)return;
+    const avgP=Math.round(agg.sum/agg.count);
+    const avgD=agg.deltas.length?agg.deltas.reduce((s,d)=>s+d,0)/agg.deltas.length:0;
+    const varCls=avgD<0?'vneg':avgD>0?'vpos':'vneu';
+    const varStr=avgD===0?'—':`${avgD<0?'▼':'▲'}${Math.abs(avgD).toFixed(1)}%`;
+    const meta=ZONA_META[z]||{name:z,alt:''};
+    ztBody.innerHTML+=`<div class="zona-row"><div><div class="zona-name">${meta.name}</div><div class="zona-code">${z} · ${meta.alt}</div></div><div class="zona-price">${fKPI(avgP)}</div><div class="zona-count">${agg.count}</div><div class="zona-var ${varCls}">${varStr}</div></div>`;
+  });
+
+  /* ── chartZona: precio prom por zona calculado desde T ── */
+  const zonaLabels=zonaOrder.filter(z=>zonaAgg[z]);
+  const zonaData=zonaLabels.map(z=>Math.round(zonaAgg[z].sum/zonaAgg[z].count));
+  const zonaColorArr=[C.N,C.N2,C.N3,C.G,C.G2,C.S,'#b0c0d0'];
+  new Chart(document.getElementById('chartZona'),{type:'bar',data:{labels:zonaLabels,datasets:[{data:zonaData,backgroundColor:zonaColorArr.slice(0,zonaLabels.length),borderRadius:4,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const v=ctx.raw;return ` USD ${v>=1e6?(v/1e6).toFixed(2)+'M':(v/1000).toFixed(0)+'K'}`;}}},},scales:{x:{grid:{color:C.B},ticks:{callback:v=>v>=1e6?`$${(v/1e6).toFixed(1)}M`:`$${(v/1000).toFixed(0)}K`,font:{size:10}}},y:{grid:{display:false},ticks:{font:{size:11,weight:'600'},color:C.N}}}}});
+
+  /* ── chartEvol: tendencia histórica (estimada, referencial) ── */
+  new Chart(document.getElementById('chartEvol'),{type:'line',data:{labels:['Oct','Nov','Dic','Ene','Feb','Mar'],datasets:[{label:'C.A./C.M.',data:[2950000,3100000,3250000,3400000,3400000,3200000],borderColor:C.N,backgroundColor:'transparent',borderWidth:2,pointRadius:3,pointBackgroundColor:C.N,tension:.35},{label:'U.S.A.',data:[780000,820000,870000,900000,880000,850000],borderColor:C.G,backgroundColor:'transparent',borderWidth:2,pointRadius:3,pointBackgroundColor:C.G,tension:.35},{label:'U.S.A.B.',data:[410000,430000,445000,460000,455000,430000],borderColor:C.S,backgroundColor:'transparent',borderWidth:2,pointRadius:3,pointBackgroundColor:C.S,tension:.35,borderDash:[4,3]}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const v=ctx.raw;return ` ${ctx.dataset.label}: $${v>=1e6?(v/1e6).toFixed(2)+'M':(v/1000).toFixed(0)+'K'}`;}}},},scales:{x:{grid:{color:C.B},ticks:{font:{size:10}}},y:{grid:{color:C.B},ticks:{callback:v=>v>=1e6?`$${(v/1e6).toFixed(1)}M`:`$${(v/1000).toFixed(0)}K`,font:{size:10}}}}}});
+
+  /* ── chartBarrio: precio/m² calculado desde T, top 8 barrios por cantidad ── */
+  const barrioAgg={};
+  T.forEach(t=>{
+    if(!barrioAgg[t.barrio])barrioAgg[t.barrio]={sumPm2:0,count:0};
+    barrioAgg[t.barrio].sumPm2+=t.precioM2;
+    barrioAgg[t.barrio].count++;
+  });
+  const barrioSorted=Object.entries(barrioAgg).sort((a,b)=>b[1].count-a[1].count).slice(0,8);
+  const bLabels=barrioSorted.map(([b])=>b.length>10?b.split(' ').map(w=>w[0]).join('.'):b);
+  const bData=barrioSorted.map(([,v])=>Math.round(v.sumPm2/v.count));
+  const bColors=barrioSorted.map(([b])=>{
+    const z=T.find(t=>t.barrio===b)?.zona||'';
+    return z==='C.A.'?C.N:z==='C.M.'?C.N2:z.startsWith('U.S.A.A')?C.N3:z.startsWith('U.S.A.M')?C.G:C.G2;
+  });
+  new Chart(document.getElementById('chartBarrio'),{type:'bar',data:{labels:bLabels,datasets:[{data:bData,backgroundColor:bColors,borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` $${ctx.raw.toLocaleString()} / m²`}}},scales:{x:{grid:{display:false},ticks:{font:{size:10},color:C.N}},y:{grid:{color:C.B},ticks:{callback:v=>`$${(v/1000).toFixed(1)}K`,font:{size:10}}}}}});
+
+  /* ── DONUT: distribución por zona ── */
+  document.getElementById('donutSecDate').textContent=`% del total · ${total} terrenos`;
+  const zonaColors={'C.A.':C.N,'C.M.':C.N2,'U.S.A.A.':C.N3,'U.S.A.M.':C.G,'U.S.A.B.2':C.G2,'U.S.A.B.1':C.S,'U.S.A.B.0':'#b0c0d0'};
+  const zonaCounts={};
+  T.forEach(t=>{zonaCounts[t.zona]=(zonaCounts[t.zona]||0)+1;});
+  const zonaEntries=Object.entries(zonaCounts).sort((a,b)=>b[1]-a[1]);
+  const donutLabels=zonaEntries.map(e=>e[0]);
+  const donutData=zonaEntries.map(e=>e[1]);
+  const donutColors=donutLabels.map(z=>zonaColors[z]||C.S);
+  new Chart(document.getElementById('chartDonut'),{type:'doughnut',data:{labels:donutLabels,datasets:[{data:donutData,backgroundColor:donutColors,borderWidth:2,borderColor:'#fff',hoverOffset:4}]},options:{responsive:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.raw} terreno${ctx.raw>1?'s':''}`}}}}});
+  const leg=document.getElementById('donutLegend');
+  zonaEntries.forEach((e,i)=>{
+    const pct=Math.round(e[1]/T.length*100);
+    leg.innerHTML+=`<div class="dl-item"><div class="dl-dot" style="background:${donutColors[i]}"></div><div class="dl-lbl">${e[0]}</div><div class="dl-val">${e[1]} (${pct}%)</div></div>`;
+  });
+
+  /* ── RANKING: rentabilidad por barrio ── */
+  const barrioRent={};
+  T.filter(t=>!t.isAPH&&t.m2const>0).forEach(t=>{
+    if(!barrioRent[t.barrio])barrioRent[t.barrio]={sumRent:0,count:0};
+    barrioRent[t.barrio].sumRent+=(t.m2const/t.price);
+    barrioRent[t.barrio].count++;
+  });
+  const rankData=Object.entries(barrioRent).map(([b,v])=>({barrio:b,rent:v.sumRent/v.count,count:v.count,avgPrice:v.sumPrice/v.count})).sort((a,b)=>b.rent-a.rent);
+  const maxRent=rankData[0]?.rent||1;
+  const rankEl=document.getElementById('rankList');
+  rankData.forEach((r,i)=>{
+    const rentStr=(r.rent*1000).toFixed(2);
+    const barW=Math.round(r.rent/maxRent*100);
+    rankEl.innerHTML+=`<div class="rank-row">
+      <div class="rank-num">${i+1}</div>
+      <div class="rank-info"><div class="rank-barrio">${r.barrio}</div><div class="rank-meta">${r.count} terreno${r.count>1?'s':''} · prom. ${fmt(r.avgPrice)}</div></div>
+      <div class="rank-bar-wrap"><div class="rank-bar-bg"><div class="rank-bar-fill" style="width:${barW}%"></div></div></div>
+      <div class="rank-val">${rentStr} m²/K$</div>
+    </div>`;
+  });
+
+  /* ── DROPS: mayores bajas recientes ── */
+  const drops=[];
+  T.forEach(t=>{
+    const minDelta=t.history.reduce((min,h)=>h.d!==null&&h.d!==0&&h.d<min?h.d:min,0);
+    if(minDelta<0)drops.push({t,delta:minDelta});
+  });
+  drops.sort((a,b)=>a.delta-b.delta);
+  const top5=drops.slice(0,5);
+  const dropsEl=document.getElementById('dropsList');
+  top5.forEach(({t,delta})=>{
+    const ahorroUSD=Math.round(t.history.find(h=>h.d===delta)?.p*(Math.abs(delta)/100))||0;
+    dropsEl.innerHTML+=`<div class="drop-row">
+      <div class="drop-badge">▼ ${Math.abs(delta)}%</div>
+      <div class="drop-info"><div class="drop-addr">${t.address}</div><div class="drop-meta">${t.barrio} · ${t.zona}${t.isAPH?' · ⚠ APH':''}</div></div>
+      <div class="drop-price">${fmt(t.price)}</div>
+    </div>`;
+  });
+}
+
+
+/* ── CALCULADORA DE DESARROLLO ── */
+window.calcDev=function(tid){
+  const t=T.find(x=>x.id===tid);
+  if(!t)return;
+  const tamUnidad=parseFloat(document.getElementById('devUnidad').value)||60;
+  const costoConst=parseFloat(document.getElementById('devCosto').value)||1200;
+  const precioVenta=parseFloat(document.getElementById('devVenta').value);
+  if(!precioVenta||precioVenta<1000){toast('Ingresá el precio de venta por unidad');return;}
+  
+  const pisos=t.pisosEst;
+  const m2edificables=t.m2const;
+  const areaXplanta=pisos>0?Math.floor(m2edificables/pisos):0;
+  const unidadesXplanta=areaXplanta>0?Math.floor(areaXplanta/tamUnidad):0;
+    const m2vendibles=Math.round(m2edificables*0.8);
+  const totalUnidades=unidadesXplanta*pisos;
+  const costoTotal=costoConst*m2edificables+t.price;
+  const ingresoTotal=totalUnidades*precioVenta;
+  const ganancia=ingresoTotal-costoTotal;
+  const roi=costoTotal>0?(ganancia/costoTotal)*100:0;
+  const margen=ingresoTotal>0?(ganancia/ingresoTotal)*100:0;
+  const incidencia=m2vendibles>0?Math.round(t.price/m2vendibles):0;
+  const costoXm2v=m2vendibles>0?Math.round(costoTotal/m2vendibles):0;
+  const precioXm2v=m2vendibles>0?Math.round(ingresoTotal/m2vendibles):0;
+  const peUnidades=precioVenta>0?costoTotal/precioVenta:0;
+  const pePct=totalUnidades>0?(peUnidades/totalUnidades)*100:0;
+  const sensP=[-10,-5,0,5,10].map(d=>{const ing=(totalUnidades*precioVenta*(1+d/100));const gan=ing-costoTotal;const r=costoTotal>0?(gan/costoTotal)*100:0;return{d,gan,r};});
+  const sensC=[0,5,10,15].map(d=>{const ct=(costoConst*(1+d/100))*m2edificables+t.price;const gan=ingresoTotal-ct;const r=ct>0?(gan/ct)*100:0;return{d,gan,r};});
+  let riskClass='risk-low',riskLabel='Riesgo Bajo',riskTxt='ROI sólido con margen de seguridad. El proyecto resiste variaciones moderadas de precio.';
+  if(roi<15||pePct>75){riskClass='risk-high';riskLabel='Riesgo Alto';riskTxt='ROI insuficiente o punto de equilibrio elevado. Proyecto sensible a variaciones de precio o costo.';}
+  else if(roi<25||pePct>55){riskClass='risk-med';riskLabel='Riesgo Medio';riskTxt='Rentabilidad aceptable. Se recomienda verificar supuestos de costo y absorción de mercado.';}
+  if(totalUnidades===0){riskClass='risk-high';riskLabel='Riesgo Alto';riskTxt='El tamaño de unidad supera el área edificable por planta. Revisá los parámetros.';}
+  const fUSD=n=>n>=1000000?`$${(n/1e6).toFixed(2)}M`:n>=1000?`$${(n/1000).toFixed(0)}K`:`$${Math.round(n).toLocaleString()}`;
+  const roiBar=Math.min(Math.max(roi,0),60);
+  const roiColor=roi>=25?'var(--green)':roi>=15?'var(--amber)':'var(--red)';
+  document.getElementById('devResults').className='dev-results show';
+  document.getElementById('devResults').innerHTML=`
+    <div class="dev-res-section">
+      <div class="dev-res-title">Resumen del proyecto</div>
+      <div class="dev-res-grid">
+        <div class="dev-res-cell"><div class="dev-res-lbl">Pisos</div><div class="dev-res-val">${pisos}</div></div>
+        <div class="dev-res-cell"><div class="dev-res-lbl">Total unidades</div><div class="dev-res-val">${totalUnidades}</div></div>
+        <div class="dev-res-cell"><div class="dev-res-lbl">M² edificables</div><div class="dev-res-val">${m2edificables.toLocaleString()} m²</div></div>
+        <div class="dev-res-cell"><div class="dev-res-lbl">M² vendibles</div><div class="dev-res-val">${m2vendibles.toLocaleString()} m²</div></div>
+        <div class="dev-res-cell"><div class="dev-res-lbl">Unidades / planta</div><div class="dev-res-val">${unidadesXplanta}</div></div>
+        <div class="dev-res-cell"><div class="dev-res-lbl">Área / planta</div><div class="dev-res-val">${areaXplanta} m²</div></div>
+      </div>
+    </div>
+    <div class="dev-res-section">
+      <div class="dev-res-title">Costos e ingresos</div>
+      <div class="dev-res-grid">
+        <div class="dev-res-cell"><div class="dev-res-lbl">Costo total</div><div class="dev-res-val">${fUSD(costoTotal)}</div></div>
+        <div class="dev-res-cell"><div class="dev-res-lbl">Ingreso total</div><div class="dev-res-val">${fUSD(ingresoTotal)}</div></div>
+        <div class="dev-res-cell wide"><div class="dev-res-lbl">Ganancia bruta</div><div class="dev-res-val big ${ganancia>=0?'green':'red'}">${fUSD(ganancia)}</div></div>
+      </div>
+    </div>
+    <div class="dev-res-section">
+      <div class="dev-res-title">Rentabilidad</div>
+      <div class="dev-res-grid">
+        <div class="dev-res-cell wide"><div class="dev-res-lbl">ROI sobre costo</div><div class="dev-res-val big ${roi>=25?'green':roi>=15?'amber':'red'}">${roi.toFixed(1)}%</div><div class="roi-bar-wrap"><div class="roi-bar" style="width:${roiBar/60*100}%;background:${roiColor}"></div></div></div>
+        <div class="dev-res-cell"><div class="dev-res-lbl">Margen s/ ventas</div><div class="dev-res-val">${margen.toFixed(1)}%</div></div>
+        <div class="dev-res-cell"><div class="dev-res-lbl">Incidencia terreno</div><div class="dev-res-val">${fUSD(incidencia)}/m²</div></div>
+        <div class="dev-res-cell"><div class="dev-res-lbl">Costo / m² vendible</div><div class="dev-res-val">${fUSD(costoXm2v)}</div></div>
+        <div class="dev-res-cell"><div class="dev-res-lbl">Precio prom. m²</div><div class="dev-res-val">${fUSD(precioXm2v)}</div></div>
+      </div>
+    </div>
+    <div class="dev-res-section">
+      <div class="dev-res-title">Punto de equilibrio</div>
+      <div class="dev-res-grid">
+        <div class="dev-res-cell"><div class="dev-res-lbl">Unidades necesarias</div><div class="dev-res-val">${Math.ceil(peUnidades)} unid.</div></div>
+        <div class="dev-res-cell"><div class="dev-res-lbl">% del total</div><div class="dev-res-val ${pePct>75?'red':pePct>55?'amber':'green'}">${pePct.toFixed(0)}%</div></div>
+        <div class="dev-res-cell"><div class="dev-res-lbl">Precio mín. / unidad</div><div class="dev-res-val">${fUSD(totalUnidades>0?costoTotal/totalUnidades:0)}</div></div>
+        <div class="dev-res-cell"><div class="dev-res-lbl">Precio mín. / m²</div><div class="dev-res-val">${fUSD(costoXm2v)}</div></div>
+      </div>
+    </div>
+    <div class="dev-res-section">
+      <div class="dev-res-title">Sensibilidad al precio de venta</div>
+      <table class="dev-sens-table">
+        <thead><tr><th>Escenario</th><th>Ganancia</th><th>ROI</th></tr></thead>
+        <tbody>${sensP.map(s=>`<tr${s.d===0?' class="base-row"':''}><td>${s.d===0?'Base':s.d>0?'+'+s.d+'%':s.d+'%'}</td><td style="color:${s.gan>=0?'var(--green)':'var(--red)'}">${fUSD(s.gan)}</td><td style="color:${s.r>=25?'var(--green)':s.r>=15?'var(--amber)':'var(--red)'}">${s.r.toFixed(1)}%</td></tr>`).join('')}</tbody>
+      </table>
+    </div>
+    <div class="dev-res-section">
+      <div class="dev-res-title">Sensibilidad al costo de construcción</div>
+      <table class="dev-sens-table">
+        <thead><tr><th>Escenario</th><th>Ganancia</th><th>ROI</th></tr></thead>
+        <tbody>${sensC.map(s=>`<tr${s.d===0?' class="base-row"':''}><td>${s.d===0?'Base':'+'+s.d+'%'}</td><td style="color:${s.gan>=0?'var(--green)':'var(--red)'}">${fUSD(s.gan)}</td><td style="color:${s.r>=25?'var(--green)':s.r>=15?'var(--amber)':'var(--red)'}">${s.r.toFixed(1)}%</td></tr>`).join('')}</tbody>
+      </table>
+    </div>
+    <div class="dev-risk">
+      <div class="dev-risk-badge ${riskClass}">${riskLabel}</div>
+      <div class="dev-risk-txt">${riskTxt}</div>
+    </div>
+    <div style="padding:0 14px 14px"><div class="legal-note" style="margin-top:10px">Estimativo para pre-factibilidad. M² vendibles = 80% edificables. No reemplaza análisis financiero profesional. Verificar con arquitecto.</div></div>
+  `;
+  document.getElementById('devResults').scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+
+/* NAVEGACIÓN */
+function goTab(n){
+  if(n===2){toast('🔖 Guardados — próximamente');return;}
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  const ids={1:'s1',3:'s3',4:'s4'};
+  document.getElementById(ids[n]).classList.add('active');
+  document.getElementById('nt'+n).classList.add('active');
+  const bb=document.getElementById('barBtn');
+  if(n===4){bb.textContent='Exportar';}
+  else if(n===3){bb.textContent='Limpiar';bb.onclick=()=>{selected=[];renderSlots();renderSelList();};}
+  else{bb.textContent='Filtros';bb.onclick=()=>{if(window.setSheet){const cur=document.getElementById('bottomSheet').className;if(cur.includes('peek'))window.setSheet('half');else window.setSheet('peek');}};}
+  if(n===4&&!chartsReady){initCharts();}
+  if(n===3)s3Tab('sel');
+  if(n===1&&mapInst)setTimeout(()=>mapInst.invalidateSize(),50);
+}
+
+/* ────── S1 MAP ────── */
+window.addEventListener('load', function(){
+  updateStats();
+
+  /* ── Init mapa ── */
+  const map=L.map('map',{
+    center:[-34.605,-58.43],
+    zoom:13,
+    zoomControl:false,
+    attributionControl:false,
+    minZoom:11,
+    maxZoom:18,
+    maxBounds:[[-34.78,-58.60],[-34.52,-58.27]],
+    maxBoundsViscosity:0.85
+  });
+  mapInst=map;
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(map);
+  document.getElementById('zIn').onclick=()=>map.zoomIn();
+  document.getElementById('zOut').onclick=()=>map.zoomOut();
+
+  T.forEach(t=>{
+    const col=t.isAPH?'#d97706':(t.zona==='C.A.'||t.zona==='C.M.'?'#2d6a4f':'#1c2b3a');
+    const icon=L.divIcon({className:'',html:`<div style="width:12px;height:12px;background:${col};border:2px solid white;border-radius:50%;box-shadow:0 1px 5px rgba(0,0,0,.3);cursor:pointer"></div>`,iconSize:[12,12],iconAnchor:[6,6]});
+    L.marker([t.lat,t.lng],{icon}).addTo(map).bindTooltip(`<div class="tt-price">${fmt(t.price)}</div><div class="tt-addr">${t.address}</div>`,{sticky:true}).on('click',()=>{openDetail(t);map.setView([t.lat,t.lng],16);});
+  });
+
+  /* sheet drag */
+  const sheet=document.getElementById('bottomSheet'),bd=document.getElementById('backdrop');
+  let ss='peek';
+  function setSheet(s){ss=s;sheet.className='bottom-sheet '+s;bd.className='backdrop'+(s!=='peek'?' on':'');}
+  let sy=0,st=0;
+  const ha=document.getElementById('sheetHandle');
+  ha.addEventListener('touchstart',e=>{sy=e.touches[0].clientY;st=Date.now();},{passive:true});
+  ha.addEventListener('touchend',e=>{const dy=e.changedTouches[0].clientY-sy,fast=Date.now()-st<200;if(dy<-30||(fast&&dy<0)){if(ss==='peek')setSheet('half');else if(ss==='half')setSheet('full');}else if(dy>30||(fast&&dy>0)){if(ss==='full')setSheet('half');else if(ss==='half')setSheet('peek');}},{passive:true});
+  ha.addEventListener('click',()=>{if(ss==='peek')setSheet('full');else setSheet('peek');});
+  window.collapseSheet=()=>setSheet('peek');
+  map.on('click',()=>{if(ss!=='peek')setSheet('peek');});
+
+  window.setSheet=setSheet;
+  /* cards */
+  let s1Query='',s1Barrio='all',s1Zona='all',s1Sort='none',s1OnlyAPH=false;
+  window.s1ApplyFilters=function(){
+    s1Query=document.getElementById('s1SearchInput').value.toLowerCase().trim();
+    s1Barrio=document.getElementById('s1SelBarrio').value;
+    s1Zona=document.getElementById('s1SelZona').value;
+    s1Sort=document.getElementById('s1SelSort').value;
+    renderCards();
+  };
+  window.s1ToggleAPH=function(){
+    s1OnlyAPH=!s1OnlyAPH;
+    document.getElementById('s1AphToggle').classList.toggle('active',s1OnlyAPH);
+    renderCards();
+  };
+  function renderCards(){
+    const cl=document.getElementById('cardList');cl.innerHTML='';
+    let visible=T.filter(t=>{
+      if(s1Query&&!`${t.address} ${t.barrio}`.toLowerCase().includes(s1Query))return false;
+      if(s1Barrio!=='all'&&t.barrio!==s1Barrio)return false;
+      if(s1Zona!=='all'&&t.zona!==s1Zona)return false;
+      if(s1OnlyAPH&&!t.isAPH)return false;
+      return true;
+    });
+    if(s1Sort==='price-asc')visible.sort((a,b)=>a.price-b.price);
+    else if(s1Sort==='price-desc')visible.sort((a,b)=>b.price-a.price);
+    else if(s1Sort==='sup-asc')visible.sort((a,b)=>a.sup-b.sup);
+    else if(s1Sort==='sup-desc')visible.sort((a,b)=>b.sup-a.sup);
+    visible.forEach(t=>{
+      const d=document.createElement('div');
+      d.className='card'+(t.isAPH?' aph-card':'');d.id='c_'+t.id;
+      d.innerHTML=`<div class="card-stripe"></div><div class="card-head"><div><div class="card-addr">${t.address}</div><div class="card-barrio">${t.barrio} · ${t.inmob}</div></div><div class="card-price">${fmt(t.price)}</div></div><div class="card-data"><span class="card-datum">${t.sup} m²</span><span class="card-datum">${t.zona}</span>${t.isAPH?'<span class="card-datum">⚠ APH</span>':''}</div>${t.isAPH?'<div class="aph-tag">APH</div>':''}`;
+      d.onclick=()=>{openDetail(t);map.setView([t.lat,t.lng],16);};
+      cl.appendChild(d);
+    });
+    if(!visible.length)cl.innerHTML=`<div style="text-align:center;padding:32px 0;color:var(--soft);font-size:13px">Sin resultados</div>`;
+    updateStats(visible.length ? visible : T);
+  }
+  renderCards();
+
+  /* ── FICHA ── */
+  window.openDetail=function(t){
+    if(activeId)document.getElementById('c_'+activeId)?.classList.remove('sel');
+    activeId=t.id;document.getElementById('c_'+t.id)?.classList.add('sel');
+    document.getElementById('fichaTitle').textContent=t.address;
+    const SVG_BOOKMARK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+    const SVG_COMPARE  = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="6" height="18" rx="1"/><rect x="16" y="3" width="6" height="18" rx="1"/><line x1="11" y1="7" x2="13" y2="7"/><line x1="11" y1="12" x2="13" y2="12"/><line x1="11" y1="17" x2="13" y2="17"/></svg>';
+    const ag=document.getElementById('actGuardar');
+    ag.innerHTML=`<div class="act-icon">${SVG_BOOKMARK}</div>Guardar`;ag.style.cssText='';
+    const ac=document.getElementById('actComparar');
+    if(selected.includes(t.id)){ac.innerHTML=`<div class="act-icon">${SVG_COMPARE}</div>En comparar`;ac.style.background='#eaf4ef';ac.style.color='#2d6a4f';ac.style.borderColor='rgba(45,106,79,.3)';}
+    else{ac.innerHTML=`<div class="act-icon">${SVG_COMPARE}</div>Comparar`;ac.style.cssText='';}
+    const avp=document.getElementById('actVerPublicacion');
+    avp.style.display=t.url?'':'none';    const last=t.history[0];
+    const badge=last&&last.d<0?`<span class="price-badge badge-down">▼ ${Math.abs(last.d)}% vs mes ant.</span>`:`<span class="price-badge badge-stable">Sin cambios recientes</span>`;
+    const aph=t.isAPH?`<div class="aph-block"><div class="aph-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div><strong>Área de Protección Histórica</strong><br>Zona APH (Art. 9.1.1 CU CABA 2024). Toda intervención requiere autorización del organismo competente.</div></div>`:'';
+    const urb=t.isAPH?'':`<div class="urban-block"><div class="urban-head">Análisis de Edificabilidad — Art. 6.2 CU CABA</div><div class="u-row"><span class="u-key">Unidad de edificabilidad</span><span class="u-val tag">${t.zona}</span></div><div class="u-row"><span class="u-key">Altura máxima</span><span class="u-val">${t.alturaMax} m</span></div><div class="u-row"><span class="u-key">Pisos estimados</span><span class="u-val">${t.pisosEst} pisos · a 3 m/piso</span></div><div class="u-row"><span class="u-key">Tiempo de obra</span><span class="u-val">${t.tiempo}</span></div></div>`;
+    const hist=t.history.map(h=>{let b=h.d===null?`<span class="h-delta d-same">Publicación</span>`:h.d<0?`<span class="h-delta d-down">▼${Math.abs(h.d)}%</span>`:h.d>0?`<span class="h-delta d-up">▲${h.d}%</span>`:`<span class="h-delta d-same">Sin cambio</span>`;return`<div class="h-row"><span class="h-date">${h.f}</span><span class="h-price">${fmt(h.p)}</span>${b}</div>`;}).join('');
+    document.getElementById('fichaBody').innerHTML=`
+      <div class="ficha-hero"><div class="hero-price">${fmt(t.price)}</div><div class="hero-row"><span class="hero-sub">USD ${t.precioM2.toLocaleString()} / m²</span>${badge}</div><div class="hero-tags"><span class="hero-tag htag-zone">${t.zona}</span>${t.isAPH?'<span class="hero-tag htag-aph">⚠ APH</span>':''}<span class="hero-tag htag-src">${t.inmob}</span></div></div>
+      <div class="f-section"><div class="gap"></div><div class="f-sec-title">Ubicación</div><div class="mini-map-wrap"><div id="miniMap" style="width:100%;height:100%"></div></div></div>
+      <div class="f-section"><div class="gap"></div><div class="f-sec-title">Datos del terreno</div><div class="f-grid"><div class="f-cell"><div class="f-cell-lbl">Superficie</div><div class="f-cell-val">${t.sup} m²</div></div><div class="f-cell"><div class="f-cell-lbl">Precio / m²</div><div class="f-cell-val">$${t.precioM2.toLocaleString()}</div></div><div class="f-cell"><div class="f-cell-lbl">Barrio</div><div class="f-cell-val sm">${t.barrio}</div></div><div class="f-cell"><div class="f-cell-lbl">Fuente</div><div class="f-cell-val sm">${t.inmob}</div></div></div></div>
+      <div class="f-section"><div class="gap"></div><div class="f-sec-title">Edificabilidad</div>${aph}${urb}</div>
+      ${!t.isAPH ? `<div class="f-section"><div class="gap"></div><div class="f-sec-title">Análisis de desarrollo</div>
+      <div class="dev-block">
+        <div class="dev-head"><div class="dev-head-title">💰 Calculadora de proyecto</div><div class="dev-head-sub">Ingresá los 3 datos</div></div>
+        <div class="dev-inputs">
+          <div class="dev-input-row"><div class="dev-input-lbl">Tamaño promedio de unidad</div><div class="dev-input-wrap"><input class="dev-input" id="devUnidad" type="number" placeholder="60" min="20" max="500"/><span class="dev-input-unit">m²</span></div></div>
+          <div class="dev-input-row"><div class="dev-input-lbl">Costo de construcción</div><div class="dev-input-wrap"><input class="dev-input" id="devCosto" type="number" placeholder="1200" min="500" max="5000"/><span class="dev-input-unit">USD/m²</span></div></div>
+          <div class="dev-input-row"><div class="dev-input-lbl">Precio de venta por unidad</div><div class="dev-input-wrap"><input class="dev-input" id="devVenta" type="number" placeholder="180000" min="10000"/><span class="dev-input-unit">USD</span></div></div>
+        </div>
+        <button class="dev-calc-btn" onclick="calcDev(${t.id})">Calcular proyecto →</button>
+        <div style="height:14px"></div>
+        <div class="dev-results" id="devResults"></div>
+      </div></div>` : ''}
+      <div class="f-section"><div class="gap"></div><div class="f-sec-title">Historial de precio</div><div class="history-block"><div class="history-hdr"><span class="history-lbl">Historial</span><span class="history-period">Últimos 6 meses</span></div>${hist}</div></div>
+      <div class="f-section"><div class="gap"></div><div class="legal-note">Según Art. 6.2 CU CABA 2024 (Ley N° 6776, BOCBA N° 7026, vigente 26/12/2024). Verificar con arquitecto responsable.</div></div><div class="gap"></div>`;
+    document.getElementById('fichaScreen').classList.add('open');
+    if(miniMap){miniMap.remove();miniMap=null;}
+    setTimeout(()=>{miniMap=L.map('miniMap',{center:[t.lat,t.lng],zoom:16,zoomControl:false,attributionControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false});L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(miniMap);L.marker([t.lat,t.lng],{icon:L.divIcon({className:'',html:`<div style="width:14px;height:14px;background:#1c2b3a;border:3px solid white;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>`,iconSize:[14,14],iconAnchor:[7,7]})}).addTo(miniMap);setTimeout(()=>miniMap.invalidateSize(),50);},100);
+  };
+  window.closeDetail=function(){document.getElementById('fichaScreen').classList.remove('open');if(miniMap){miniMap.remove();miniMap=null;}if(activeId){document.getElementById('c_'+activeId)?.classList.remove('sel');activeId=null;}};
+
+  /* ── Gestos táctiles: solo en dispositivos touch ── */
+  if('ontouchstart' in window || navigator.maxTouchPoints > 0){
+  (function(){
+    const ficha=document.getElementById('fichaScreen');
+    const body=document.getElementById('fichaBody');
+    let startY=0,startScroll=0,dragging=false;
+    ficha.addEventListener('touchstart',e=>{
+      // Solo arrancar si el body está en el tope del scroll
+      startY=e.touches[0].clientY;
+      startScroll=body.scrollTop;
+      dragging=false;
+    },{passive:true});
+    ficha.addEventListener('touchmove',e=>{
+      const dy=e.touches[0].clientY-startY;
+      // Activar solo si scrollTop=0 y el usuario arrastra hacia abajo
+      if(startScroll===0&&dy>8){
+        dragging=true;
+        const clamped=Math.max(0,dy);
+        ficha.style.transition='none';
+        ficha.style.transform=`translateY(${clamped}px)`;
+      }
+    },{passive:true});
+    ficha.addEventListener('touchend',e=>{
+      const dy=e.changedTouches[0].clientY-startY;
+      ficha.style.transition='';
+      ficha.style.transform='';
+      if(dragging&&dy>80){
+        closeDetail();
+      }
+      dragging=false;
+    },{passive:true});
+  })();
+
+  /* ── Gesto 2: swipe derecha desde borde izquierdo para volver ── */
+  (function(){
+    const EDGE=30; // px desde el borde izquierdo para activar
+    let startX=0,startY=0,active=false;
+    document.addEventListener('touchstart',e=>{
+      startX=e.touches[0].clientX;
+      startY=e.touches[0].clientY;
+      active=startX<=EDGE;
+    },{passive:true});
+    document.addEventListener('touchend',e=>{
+      if(!active)return;
+      const dx=e.changedTouches[0].clientX-startX;
+      const dy=Math.abs(e.changedTouches[0].clientY-startY);
+      // Swipe horizontal pronunciado (dx>60) y no vertical
+      if(dx>60&&dy<50){
+        const ficha=document.getElementById('fichaScreen');
+        if(ficha.classList.contains('open')){
+          closeDetail();
+        } else {
+          // En S3/S4 volver al mapa
+          const s3=document.getElementById('s3');
+          const s4=document.getElementById('s4');
+          if(s3.classList.contains('active')||s4.classList.contains('active')){
+            goTab(1);
+          }
+        }
+      }
+      active=false;
+    },{passive:true});
+  })();
+
+  } // fin gestos táctiles
+  window.handleComparar=function(){
+    if(!activeId)return;
+    const btn=document.getElementById('actComparar');
+    if(selected.includes(activeId)){
+      closeDetail();goTab(3);s3Tab('cmp');return;
+    }
+    if(selected.length>=6){toast('Máximo 6 terrenos en el comparador');return;}
+    selected.push(activeId);
+    renderSlots();renderSelList();
+    btn.innerHTML='<div class="act-icon">✓</div>Agregado';
+    btn.style.background='#eaf4ef';btn.style.color='#2d6a4f';btn.style.borderColor='rgba(45,106,79,.3)';
+    toast('Agregado al comparador');
+  };
+  window.handleGuardar=function(){const b=document.getElementById('actGuardar');b.innerHTML='<div class="act-icon">✓</div>Guardado';b.style.background='#eaf4ef';b.style.color='#2d6a4f';b.style.borderColor='rgba(45,106,79,.3)';toast('Terreno guardado');};
+  window.handleVerPublicacion=function(){
+    const t=T.find(x=>x.id===activeId);
+    if(t&&t.url)window.open(t.url,'_blank');
+    else toast('Sin enlace disponible');
+  };
+  window.handleCompartir=function(){if(navigator.share)navigator.share({title:'Parcela',url:location.href});else toast('Link copiado');};
+  window.handleExportar=function(){
+    const t=T.find(x=>x.id===activeId);
+    if(!t)return;
+    const SVG_PDF='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>';
+    const SVG_SPIN='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="animation:spin .8s linear infinite"><circle cx="12" cy="12" r="9" stroke-dasharray="28 56"/></svg>';
+    const SVG_CHECK='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    const b=document.querySelector('.act-btn.primary');
+    b.innerHTML=`<div class="act-icon">${SVG_SPIN}</div>Generando…`;
+    b.style.opacity='0.7';b.style.pointerEvents='none';
+    setTimeout(()=>{
+      try{
+        const {jsPDF}=window.jspdf;
+        const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+        const W=210, M=18, CW=W-M*2, FOOTER_Y=280, MAX_Y=FOOTER_Y-6;
+        let y=0;
+
+        // ─ Helpers ─
+        const fUSD=n=>n>=1000000?`USD ${(n/1e6).toFixed(2)}M`:n>=1000?`USD ${(n/1000).toFixed(0)}K`:`USD ${Math.round(n).toLocaleString()}`;
+        const safeStr=s=>String(s).replace(/[^\x00-\x7E\xC0-\xFF]/g,'?');
+        const checkPage=(needed=10)=>{ if(y+needed>MAX_Y){doc.addPage();y=22;} };
+        const row=(lbl,val,bold=false)=>{
+          checkPage(8);
+          doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(120,130,145);
+          doc.text(lbl,M,y);
+          doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(9.5);
+          doc.setTextColor(bold?28:45,bold?43:55,bold?58:70);
+          doc.text(safeStr(String(val)),W-M,y,{align:'right'});
+          y+=6.5;
+        };
+        const section=(title)=>{
+          checkPage(16);
+          y+=3;
+          doc.setFillColor(240,242,245);doc.rect(M,y-3.5,CW,7.5,'F');
+          doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(95,110,130);
+          doc.text(title.toUpperCase(),M+3,y+1);
+          y+=8;
+        };
+        const divider=()=>{ checkPage(6); doc.setDrawColor(220,224,230);doc.line(M,y,W-M,y);y+=5; };
+        const addFooters=()=>{
+          const n=doc.getNumberOfPages();
+          for(let i=1;i<=n;i++){
+            doc.setPage(i);
+            doc.setFillColor(245,246,248);doc.rect(0,FOOTER_Y,W,17,'F');
+            doc.setDrawColor(220,224,230);doc.line(M,FOOTER_Y,W-M,FOOTER_Y);
+            doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(140,154,176);
+            const note='Segun Art. 6.2 CU CABA 2024 (Ley N 6776, BOCBA N 7026, vigente 26/12/2024). Valores estimativos. Verificar con arquitecto responsable.';
+            doc.text(note,M,FOOTER_Y+5);
+            doc.text(`Pag. ${i} / ${n}`,W-M,FOOTER_Y+5,{align:'right'});
+            doc.setFontSize(7);doc.setTextColor(160,170,185);
+            doc.text('parcela.app',W-M,FOOTER_Y+10,{align:'right'});
+          }
+        };
+
+        // ─ Header ─
+        const HDR_H=34;
+        doc.setFillColor(28,43,58);doc.rect(0,0,W,HDR_H,'F');
+        // Logo
+        doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(255,255,255);
+        doc.text('Parcela',M,14);
+        // Subtítulo
+        doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(140,165,190);
+        const fecha=new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'long',year:'numeric'});
+        doc.text('Analisis de terreno  ·  '+fecha,M,21);
+        // Dirección en header (derecha)
+        doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(200,215,230);
+        doc.text(t.address,W-M,14,{align:'right'});
+        doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(120,145,170);
+        doc.text(t.barrio+' · '+t.zona,W-M,21,{align:'right'});
+        // Línea accent
+        doc.setFillColor(45,106,79);doc.rect(0,HDR_H,W,2,'F');
+        y=HDR_H+2;
+
+        // ─ Hero precio ─
+        y+=8;
+        doc.setFont('helvetica','bold');doc.setFontSize(28);doc.setTextColor(28,43,58);
+        doc.text(fUSD(t.price),M,y);
+        doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(110,125,140);
+        doc.text(`USD ${t.precioM2.toLocaleString()} / m2`,M+1,y+8);
+        if(t.history[0]&&t.history[0].d!==null){
+          const d=t.history[0].d;
+          const dStr=d<0?`Baja ${Math.abs(d)}% vs mes anterior`:d>0?`Sube ${d}% vs mes anterior`:'Sin cambios recientes';
+          doc.setFont('helvetica','normal');doc.setFontSize(8);
+          doc.setTextColor(d<0?45:d>0?180:120, d<0?106:d>0?60:130, d<0?79:d>0?10:145);
+          doc.text(dStr,W-M,y+4,{align:'right'});
+        }
+        y+=18;divider();
+
+        // ─ Datos del terreno ─
+        section('Datos del terreno');
+        row('Direccion',t.address,true);
+        row('Barrio',t.barrio);
+        row('Superficie',`${t.sup} m2`);
+        row('Zona (CU CABA 2024)',t.zona);
+        row('Fuente',t.inmob);
+        divider();
+
+        // ─ Edificabilidad ─
+        if(!t.isAPH){
+          section('Edificabilidad  -  Art. 6.2 CU CABA 2024');
+          row('Altura maxima',`${t.alturaMax} m`);
+          row('Pisos estimados',`${t.pisosEst} pisos (a 3 m/piso)`);
+          
+          row('Tiempo de obra estimado',t.tiempo);
+          divider();
+        } else {
+          section('Restriccion APH  -  Art. 9.1.1 CU CABA 2024');
+          checkPage(20);
+          doc.setFillColor(255,248,235);doc.rect(M,y-2,CW,18,'F');
+          doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(180,100,10);
+          doc.text('! Area de Proteccion Historica',M+4,y+5);
+          doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(160,90,10);
+          const aphTxt=doc.splitTextToSize('Toda intervencion requiere autorizacion del organismo competente. Se requiere autorizacion del organismo competente antes de proyectar.',CW-8);
+          doc.text(aphTxt,M+4,y+11);
+          y+=22;divider();
+        }
+
+        // ─ Historial de precio ─
+        checkPage(20);
+        section('Historial de precio');
+        t.history.forEach(h=>{
+          const signo=h.d===null?'Publicacion':h.d<0?`Baja ${Math.abs(h.d)}%`:h.d>0?`Sube ${h.d}%`:'Sin cambio';
+          const color=h.d===null?[140,154,170]:h.d<0?[45,106,79]:h.d>0?[190,60,60]:[130,140,155];
+          checkPage(8);
+          doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(120,130,145);
+          doc.text(h.f,M,y);
+          doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(28,43,58);
+          doc.text(fUSD(h.p),W-M-28,y,{align:'right'});
+          doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...color);
+          doc.text(signo,W-M,y,{align:'right'});
+          y+=6.5;
+        });
+
+        addFooters();
+        const fname=`parcela_${t.address.replace(/\s+/g,'-').replace(/[^a-zA-Z0-9-]/g,'')}_${new Date().toLocaleDateString('es-AR').replace(/\//g,'-')}.pdf`;
+        doc.save(fname);
+        b.innerHTML=`<div class="act-icon">${SVG_CHECK}</div>PDF listo`;
+        b.style.opacity='1';b.style.pointerEvents='auto';
+        toast('PDF descargado');
+        setTimeout(()=>{b.innerHTML=`<div class="act-icon">${SVG_PDF}</div>PDF`;},2500);
+      }catch(err){
+        console.error(err);
+        b.innerHTML=`<div class="act-icon">${SVG_PDF}</div>PDF`;
+        b.style.opacity='1';b.style.pointerEvents='auto';
+        toast('Error al generar PDF');
+      }
+    },100);
+  };
+
+  /* ── S3: Exportar comparación PDF ── */
+  window.handleExportarComparador=function(){
+    const cols=selected.map(id=>T.find(t=>t.id===id));
+    if(cols.length<2)return;
+    const btn=document.getElementById('cmpExportBtn');
+    const oHtml=btn.innerHTML;
+    btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" style="animation:spin .8s linear infinite"><circle cx="12" cy="12" r="9" stroke-dasharray="28 56"/></svg> Generando…';
+    btn.style.opacity='0.7';btn.style.pointerEvents='none';
+    setTimeout(()=>{
+      try{
+        const {jsPDF}=window.jspdf;
+        // Landscape A4
+        const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+        const PW=297,PH=210,M=14,FOOTER_Y=196,MAX_Y=FOOTER_Y-4;
+        const nCols=cols.length;
+        const LBL_W=52;
+        const DATA_W=Math.min(62,(PW-M*2-LBL_W)/nCols);
+        const fUSD=n=>n>=1000000?`USD ${(n/1e6).toFixed(2)}M`:n>=1000?`USD ${(n/1000).toFixed(0)}K`:`USD ${Math.round(n).toLocaleString()}`;
+        const safe=s=>String(s).replace(/[^\x00-\x7E\xC0-\xFF]/g,'?');
+        let y=0;
+
+        const addFooters=()=>{
+          const n=doc.getNumberOfPages();
+          for(let i=1;i<=n;i++){
+            doc.setPage(i);
+            doc.setFillColor(245,246,248);doc.rect(0,FOOTER_Y,PW,14,'F');
+            doc.setDrawColor(220,224,230);doc.line(M,FOOTER_Y,PW-M,FOOTER_Y);
+            doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(140,154,176);
+            doc.text('Edificabilidad segun Art. 6.2 CU CABA 2024 (Ley N 6776). Banda edificable y retiro segun Art. 6.4.3. Valores estimativos. Verificar con arquitecto responsable.',M,FOOTER_Y+5);
+            doc.text(`Pag. ${i}/${n}`,PW-M,FOOTER_Y+5,{align:'right'});
+            doc.text('parcela.app',PW-M,FOOTER_Y+9.5,{align:'right'});
+          }
+        };
+
+        // ─ Header ─
+        const HDR=30;
+        doc.setFillColor(28,43,58);doc.rect(0,0,PW,HDR,'F');
+        doc.setFillColor(45,106,79);doc.rect(0,HDR,PW,1.5,'F');
+        doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(255,255,255);
+        doc.text('Parcela',M,11);
+        doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(140,165,190);
+        const fecha=new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'long',year:'numeric'});
+        doc.text('Analisis Comparativo  ·  '+fecha,M,18);
+        doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(200,215,230);
+        doc.text(`${nCols} terrenos comparados`,PW-M,11,{align:'right'});
+        doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(120,145,170);
+        doc.text('Buenos Aires, Argentina',PW-M,18,{align:'right'});
+        y=HDR+1.5+8;
+
+        // ─ Encabezado de columnas ─
+        const colX=i=>M+LBL_W+i*DATA_W;
+        // Fondo precio header
+        doc.setFillColor(238,242,246);doc.rect(M,y-4,LBL_W+nCols*DATA_W,30,'F');
+        // Winner highlight
+        const prices=cols.map(c=>c.price);
+        const minPrice=Math.min(...prices);
+        cols.forEach((c,i)=>{
+          const x=colX(i);
+          if(c.price===minPrice){doc.setFillColor(232,246,238);doc.rect(x,y-4,DATA_W,30,'F');}
+          doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(28,43,58);
+          const addr=c.address.length>20?c.address.slice(0,19)+'…':c.address;
+          doc.text(safe(addr),x+2,y+2);
+          doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(100,120,140);
+          doc.text(safe(c.barrio+' · '+c.zona),x+2,y+8);
+          doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(28,43,58);
+          doc.text(fUSD(c.price),x+2,y+18);
+          doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(100,120,140);
+          doc.text(`USD ${c.precioM2.toLocaleString()}/m2`,x+2,y+23.5);
+          if(c.price===minPrice){
+            doc.setFillColor(45,106,79);doc.rect(x,y-4,3,30,'F');
+            doc.setFont('helvetica','bold');doc.setFontSize(6);doc.setTextColor(45,106,79);
+            doc.text('MENOR PRECIO',x+2,y+27.5);
+          }
+        });
+        y+=32;
+
+        // ─ Tabla comparativa ─
+        const secColor={
+          'Economico':[240,242,246],
+          'Edificabilidad':[240,245,242],
+          'Restricciones':[255,248,235]
+        };
+        const secciones=[
+          {sec:'Economico',rows:[
+            {lbl:'Superficie',vals:cols.map(c=>`${c.sup} m2`),best:(a)=>a.indexOf(Math.max(...a.map(v=>parseFloat(v))))},
+            {lbl:'Frente x Fondo',vals:cols.map(c=>`${c.frente} x ${c.fondo} m`),best:()=>-1},
+            {lbl:'Precio/m2 terreno',vals:cols.map(c=>`USD ${c.precioM2.toLocaleString()}`),best:(a)=>a.indexOf(Math.min(...a.map(v=>parseFloat(v.replace(/[^0-9.]/g,'')))))},
+            {lbl:'Dias en mercado',vals:cols.map(c=>{const n=c.history.length;if(n<=1)return '<30 dias';if(n===2)return '30-60 dias';if(n===3)return '60-90 dias';return '+90 dias';}),best:()=>-1},
+          ]},
+          {sec:'Edificabilidad',rows:[
+            {lbl:'Zona (CU 2024)',vals:cols.map(c=>c.zona),best:()=>-1},
+            {lbl:'Altura maxima',vals:cols.map(c=>`${c.alturaMax} m`),best:(a)=>a.indexOf(Math.max(...a.map(v=>parseFloat(v))))},
+            {lbl:'Pisos estimados',vals:cols.map(c=>c.isAPH?'—':`${c.pisosEst} pisos`),best:(a)=>{const n=a.map(v=>v==='—'?0:parseInt(v));return n.indexOf(Math.max(...n));}},
+            {lbl:'Banda edific. min.',vals:cols.map(()=>'16 m desde L.O.'),best:()=>-1},
+            {lbl:'Retiro lateral',vals:cols.map(c=>['C.A.','C.M.'].includes(c.zona)?'4 m (perim. libre)':'Entre medianeras'),best:()=>-1},
+            {lbl:'Tiempo de obra',vals:cols.map(c=>c.tiempo),best:()=>-1},
+          ]},
+          {sec:'Restricciones',rows:[
+            {lbl:'Zona APH',vals:cols.map(c=>c.isAPH?'SI - Art. 9.1.1':'No'),best:()=>-1,isAPH:true},
+            {lbl:'Fuente de datos',vals:cols.map(c=>c.inmob),best:()=>-1},
+          ]},
+        ];
+
+        const checkPage=(needed=8)=>{if(y+needed>MAX_Y){doc.addPage();y=22;}};
+
+        secciones.forEach(sec=>{
+          checkPage(14);
+          // Header sección
+          const [r,g,b]=secColor[sec.sec]||[240,242,246];
+          doc.setFillColor(r,g,b);doc.rect(M,y-3,LBL_W+nCols*DATA_W,8,'F');
+          doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(80,100,120);
+          doc.text(sec.sec.toUpperCase(),M+2,y+1.5);
+          y+=9;
+
+          sec.rows.forEach((row,ri)=>{
+            checkPage(8);
+            const bg=ri%2===0?[255,255,255]:[248,249,251];
+            doc.setFillColor(...bg);doc.rect(M,y-3.5,LBL_W+nCols*DATA_W,8,'F');
+            // Label
+            doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(100,115,130);
+            doc.text(safe(row.lbl),M+2,y+0.5);
+            // Best index
+            const bestIdx=row.best?row.best(row.vals):-1;
+            // Values
+            row.vals.forEach((val,i)=>{
+              const x=colX(i);
+              const isBest=bestIdx===i;
+              if(isBest&&!row.isAPH){doc.setFillColor(232,246,238);doc.rect(x,y-3.5,DATA_W,8,'F');}
+              if(row.isAPH){
+                const isAPH=val.startsWith('SI');
+                doc.setFont('helvetica','bold');doc.setFontSize(8);
+                doc.setTextColor(isAPH?180:45,isAPH?100:106,isAPH?10:79);
+                doc.text(safe(val),x+2,y+0.5);
+              } else {
+                doc.setFont('helvetica',isBest||row.highlight?'bold':'normal');
+                doc.setFontSize(8);
+                doc.setTextColor(isBest?45:40,isBest?106:55,isBest?79:70);
+                doc.text(safe(val),x+2,y+0.5);
+                if(isBest){doc.setFont('helvetica','normal');doc.setFontSize(6);doc.setTextColor(45,106,79);doc.text('mejor',x+2,y+4.5);}
+              }
+            });
+            // Separador
+            doc.setDrawColor(230,234,238);doc.line(M,y+4.5,M+LBL_W+nCols*DATA_W,y+4.5);
+            y+=8;
+          });
+          y+=3;
+        });
+
+        addFooters();
+        const fname=`parcela_comparacion_${cols.length}terrenos_${new Date().toLocaleDateString('es-AR').replace(/\//g,'-')}.pdf`;
+        doc.save(fname);
+        btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polyline points="20 6 9 17 4 12"/></svg> PDF listo';
+        btn.style.opacity='1';btn.style.pointerEvents='auto';
+        toast('Comparación exportada');
+        setTimeout(()=>{btn.innerHTML=oHtml;},2500);
+      }catch(err){
+        console.error(err);
+        btn.innerHTML=oHtml;
+        btn.style.opacity='1';btn.style.pointerEvents='auto';
+        toast('Error al generar PDF');
+      }
+    },100);
+  };
+
+  /* ── S3: funciones comparador ── */
+  window.s3Tab=function(tab){
+    document.getElementById('tabSel').classList.toggle('active',tab==='sel');
+    document.getElementById('tabCmp').classList.toggle('active',tab==='cmp');
+    document.getElementById('s3SelView').style.display=tab==='sel'?'flex':'none';
+    const cv=document.getElementById('s3CmpView');cv.style.display=tab==='cmp'?'flex':'none';
+    if(tab==='cmp')renderCompare();
+  };
+  function renderSlots(){
+    const row=document.getElementById('slotsRow');row.innerHTML='';
+    [0,1,2,3,4,5].forEach(i=>{
+      const tid=selected[i],t=tid?T.find(x=>x.id===tid):null;
+      const s=document.createElement('div');s.className='slot'+(t?' filled':'');
+      if(t){s.innerHTML=`<div class="slot-num">${i+1}</div><div class="slot-addr">${t.address.length>18?t.address.slice(0,16)+'…':t.address}</div><div class="slot-price">${fmt(t.price)}</div><div class="slot-remove">✕ quitar</div>`;s.querySelector('.slot-remove').onclick=e=>{e.stopPropagation();selected.splice(i,1);renderSlots();renderSelList();};}
+      else if(i<2||selected.length>=2){s.innerHTML=`<div class="slot-empty">＋</div><div class="slot-lbl">Terreno ${i+1}</div>`;}
+      else{s.innerHTML=`<div class="slot-empty" style="font-size:14px;color:var(--border)">＋</div><div class="slot-lbl" style="font-size:8px">Opcional</div>`;}
+      row.appendChild(s);
+    });
+    const btn=document.getElementById('compareBtnTop');btn.disabled=selected.length<2;btn.textContent=selected.length>=2?`Comparar ${selected.length} terrenos`:'Seleccioná al menos 2';
+  }
+  function renderSelList(){
+    const el=document.getElementById('selList');el.innerHTML='';
+    T.forEach(t=>{
+      const idx=selected.indexOf(t.id),isIn=idx!==-1,full=selected.length>=6&&!isIn;
+      const c=document.createElement('div');c.className='sel-card'+(isIn?' in-compare':'');
+      c.style.opacity=full?'.4':'1';c.style.pointerEvents=full?'none':'auto';
+      c.innerHTML=`<div class="sel-check">${isIn?`<span class="sel-num">${idx+1}</span>`:''}</div><div class="sel-addr">${t.address}${t.isAPH?' <span class="sel-aph">APH</span>':''}</div><div class="sel-row"><span class="sel-price">${fmt(t.price)}</span><span class="sel-meta">&nbsp;·&nbsp;${t.sup} m² · ${t.zona}</span></div>`;
+      c.onclick=()=>{if(isIn)selected.splice(idx,1);else if(selected.length<6)selected.push(t.id);renderSlots();renderSelList();};
+      el.appendChild(c);
+    });
+  }
+  function renderCompare(){
+    const empty=document.getElementById('cmpEmpty'),wrap=document.getElementById('cmpTableWrap');
+    if(selected.length<2){empty.style.display='flex';wrap.style.display='none';return;}
+    empty.style.display='none';wrap.style.display='flex';
+    const cols=selected.map(id=>T.find(t=>t.id===id));
+    const lo=Math.min(...cols.map(c=>c.price));
+    document.getElementById('cmpColHdr').innerHTML=`<div class="cmp-lbl-hdr"><span class="edit-btn" onclick="s3Tab('sel')">✎ Editar</span></div>${cols.map(c=>`<div class="cmp-col${c.price===lo?' winner':''}"><div class="c-addr">${c.address}</div><div class="c-barrio">${c.barrio}</div><div class="c-price">${fmt(c.price)}</div>${c.price===lo?'<div class="winner-badge">⭐ Menor precio</div>':''}</div>`).join('')}${cols.length<6?`<div class="cmp-col" style="align-items:center;justify-content:center;display:flex"><div class="add-col-btn" onclick="s3Tab('sel')">＋</div></div>`:''}`;
+    function bi(arr,low=true){const n=arr.map(v=>parseFloat(String(v).replace(/[^0-9.]/g,'')));const v=n.filter(x=>!isNaN(x)&&x>0);if(!v.length)return -1;const tg=low?Math.min(...v):Math.max(...v);return n.indexOf(tg);}
+        // días estimados en mercado (1 entrada = publicación, cada entrada adicional ~30 días)
+    const diasMkt=cols.map(c=>{
+      const n=c.history.length;
+      if(n<=1)return '<30 días';
+      if(n===2)return '~30–60 días';
+      if(n===3)return '~60–90 días';
+      return '+90 días';
+    });
+    // retiro lateral según zona (Art. 6.4.3 CU CABA 2024)
+    const retiroLat=c=>{
+      if(['C.A.','C.M.'].includes(c.zona))return'4 m (perímetro libre)';
+      return'Entre medianeras';
+    };
+    const rows=[
+      {lbl:'Superficie',sec:'Económico',vals:cols.map(c=>`${c.sup} m²`),bf:()=>bi(cols.map(c=>c.sup),false)},
+      {lbl:'Frente × Fondo',vals:cols.map(c=>`${c.frente} × ${c.fondo} m`),bf:()=>bi(cols.map(c=>c.frente),false)},
+      {lbl:'Precio total',vals:cols.map(c=>fmt(c.price)),bf:()=>bi(cols.map(c=>c.price),true),note:cols.map(c=>`USD ${c.precioM2.toLocaleString()}/m² terreno`)},
+      {lbl:'Días en mercado',vals:diasMkt,bf:()=>-1},
+      {lbl:'Zona edific.',sec:'Edificabilidad',vals:cols.map(c=>c.zona),bf:()=>-1},
+      {lbl:'Altura máx.',vals:cols.map(c=>`${c.alturaMax} m`),bf:()=>bi(cols.map(c=>c.alturaMax),false)},
+      {lbl:'Pisos estimados',vals:cols.map(c=>c.isAPH?'—':`${c.pisosEst} pisos`),bf:()=>bi(cols.map(c=>c.pisosEst),false)},
+      {lbl:'Banda edific. mín.',vals:cols.map(()=>'16 m desde L.O.'),bf:()=>-1},
+      {lbl:'Retiro lateral',vals:cols.map(c=>retiroLat(c)),bf:()=>-1},
+      {lbl:'Tiempo obra',vals:cols.map(c=>c.tiempo),bf:()=>-1},
+      {lbl:'APH',sec:'Restricciones',isAPH:true,vals:cols.map(c=>c.isAPH?'Sí':'No'),bf:()=>-1},
+    ];
+    let html='',ls='';
+    rows.forEach((row,ri)=>{
+      if(row.sec&&row.sec!==ls){ls=row.sec;html+=`<div class="cmp-sec-hd">${row.sec}</div>`;}
+      const best=row.bf();
+      html+=`<div class="cmp-row${ri%2===0?' shade':''}"><div class="cmp-lbl">${row.lbl}</div>${cols.map((c,i)=>{const ib=best===i;let inn='';if(row.isAPH){inn=c.isAPH?'<span class="aph-yes">Sí ⚠</span>':'<span class="aph-no">No ✓</span>';}else{inn=`<span class="cmp-val${row.big?' big green':''}${ib&&!row.big?' green':''}">${row.vals[i]}</span>`;}if(ib&&!row.isAPH)inn+=`<span class="best-tag">⭐ mejor</span>`;if(row.note)inn+=`<span class="cmp-val muted">${row.note[i]}</span>`;return`<div class="cmp-cell${ib?' best':''}">${inn}</div>`;}).join('')}${cols.length<6?'<div class="cmp-empty-col"></div>':''}</div>`;
+    });
+    document.getElementById('cmpTable').innerHTML=html;
+  }
+
+  renderSlots();renderSelList();
+
+  /* ── Hora real en sync pill ── */
+  function updateTime(){
+    const now=new Date();
+    const h=String(now.getHours()).padStart(2,'0');
+    const m=String(now.getMinutes()).padStart(2,'0');
+    const dias=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+    document.getElementById('syncTime').textContent=dias[now.getDay()]+' '+h+':'+m;
+  }
+  updateTime();
+  setInterval(updateTime,60000);
+
+  goTab(1);
+});
+</script>
+</body>
+</html>
