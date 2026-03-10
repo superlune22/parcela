@@ -981,7 +981,7 @@ window.addEventListener('load', function(){
   T.forEach(t=>{
     const col=t.isAPH?'#d97706':(t.zona==='C.A.'||t.zona==='C.M.'?'#2d6a4f':'#1c2b3a');
     const icon=L.divIcon({className:'',html:`<div style="width:12px;height:12px;background:${col};border:2px solid white;border-radius:50%;box-shadow:0 1px 5px rgba(0,0,0,.3);cursor:pointer"></div>`,iconSize:[12,12],iconAnchor:[6,6]});
-    L.marker([t.lat,t.lng],{icon}).addTo(map).bindTooltip(`<div class="tt-price">${fmt(t.price)}</div><div class="tt-addr">${t.address}</div>`,{sticky:true}).on('click',()=>{openDetail(t);map.setView([t.lat,t.lng],16);});
+    L.marker([t.lat,t.lng],{icon}).addTo(map).bindTooltip(`<div class="tt-price">${fmt(t.price)}</div><div class="tt-addr">${t.address}</div>`,{sticky:true}).on('click',()=>{openDetail(t);});
   });
 
   /* sheet drag */
@@ -1028,7 +1028,7 @@ window.addEventListener('load', function(){
       const d=document.createElement('div');
       d.className='card'+(t.isAPH?' aph-card':'');d.id='c_'+t.id;
       d.innerHTML=`<div class="card-stripe"></div><div class="card-head"><div><div class="card-addr">${t.address}</div><div class="card-barrio">${t.barrio} · ${t.inmob}</div></div><div class="card-price">${fmt(t.price)}</div></div><div class="card-data"><span class="card-datum">${t.sup} m²</span><span class="card-datum">${t.zona}</span>${t.isAPH?'<span class="card-datum">⚠ APH</span>':''}</div>${t.isAPH?'<div class="aph-tag">APH</div>':''}`;
-      d.onclick=()=>{openDetail(t);map.setView([t.lat,t.lng],16);};
+      d.onclick=()=>{openDetail(t);};
       cl.appendChild(d);
     });
     if(!visible.length)cl.innerHTML=`<div style="text-align:center;padding:32px 0;color:var(--soft);font-size:13px">Sin resultados</div>`;
