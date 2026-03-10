@@ -4,6 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
 <title>Parcela</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231c2b3a'/><text x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='20' font-weight='700' fill='white'>P</text></svg>"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"/>
@@ -402,7 +403,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--fb);height:100dvh;
 <body>
 
 <div class="top-bar">
-  <div class="logo"><span style="font-family:'Playfair Display',Georgia,serif;font-size:19px;font-weight:700;letter-spacing:-.03em;color:white;">P</span><span style="font-family:'Playfair Display',Georgia,serif;font-size:19px;font-weight:400;letter-spacing:-.01em;color:white;">arcela</span></div>
+  <div class="logo" onclick="goTab(1)" style="cursor:pointer"><span style="font-family:'Playfair Display',Georgia,serif;font-size:19px;font-weight:700;letter-spacing:-.03em;color:white;">P</span><span style="font-family:'Playfair Display',Georgia,serif;font-size:19px;font-weight:400;letter-spacing:-.01em;color:white;">arcela</span></div>
   <div class="bar-right">
     <div class="sync-pill"><div class="sync-dot"></div><span id="syncTime">Hoy</span></div>
     <button class="bar-btn" id="barBtn">Filtros</button>
