@@ -48,7 +48,8 @@ body{background:var(--bg);color:var(--text);font-family:var(--fb);height:100dvh;
 .nav-icon{width:22px;height:22px;display:flex;align-items:center;justify-content:center}
 /* ─── S1 MAP ─── */
 .map-wrap{flex:1;position:relative;overflow:hidden}
-#map{width:100%;height:100%}
+#map{width:100%;height:100%;isolation:isolate}
+#map .leaflet-control-attribution{margin:12px 56px 0 0;border-radius:4px}
 .leaflet-container{font-family:var(--fb)!important}
 .leaflet-tooltip{background:var(--white)!important;border:1px solid var(--border)!important;color:var(--text)!important;font-family:var(--fb)!important;font-size:12px!important;padding:8px 12px!important;border-radius:6px!important;box-shadow:var(--shm)!important}
 .tt-price{font-family:var(--fd);font-size:14px;font-weight:500;color:var(--navy)}
@@ -960,6 +961,10 @@ function goTab(n){
 }
 
 /* ────── S1 MAP ────── */
+/* Mapa base del Instituto Geográfico Nacional: no pide clave. Usa {-y} porque numera las filas de sur a norte. */
+function mapaBase(){
+  return L.tileLayer('https://wms.ign.gob.ar/geoserver/gwc/service/tms/1.0.0/mapabase_gris@EPSG%3A3857@png/{z}/{x}/{-y}.png',{maxZoom:18,attribution:'<a href="https://www.ign.gob.ar/" target="_blank" rel="noopener">IGN</a> + <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'});
+}
 window.addEventListener('load', function(){
   updateStats();
 
@@ -975,7 +980,8 @@ window.addEventListener('load', function(){
     maxBoundsViscosity:0.85
   });
   mapInst=map;
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(map);
+  L.control.attribution({position:'topright',prefix:false}).addTo(map);
+  mapaBase().addTo(map);
   document.getElementById('zIn').onclick=()=>map.zoomIn();
   document.getElementById('zOut').onclick=()=>map.zoomOut();
 
@@ -1076,7 +1082,7 @@ window.addEventListener('load', function(){
       <div class="f-section"><div class="gap"></div><div class="legal-note">Según Art. 6.2 CU CABA 2024 (Ley N° 6776, BOCBA N° 7026, vigente 26/12/2024). Verificar con arquitecto responsable.</div></div><div class="gap"></div>`;
     document.getElementById('fichaScreen').classList.add('open');
     if(miniMap){miniMap.remove();miniMap=null;}
-    setTimeout(()=>{miniMap=L.map('miniMap',{center:[t.lat,t.lng],zoom:16,zoomControl:false,attributionControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false});L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(miniMap);L.marker([t.lat,t.lng],{icon:L.divIcon({className:'',html:`<div style="width:14px;height:14px;background:#1c2b3a;border:3px solid white;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>`,iconSize:[14,14],iconAnchor:[7,7]})}).addTo(miniMap);setTimeout(()=>miniMap.invalidateSize(),50);},100);
+    setTimeout(()=>{miniMap=L.map('miniMap',{center:[t.lat,t.lng],zoom:16,zoomControl:false,attributionControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false});L.control.attribution({position:'bottomright',prefix:false}).addTo(miniMap);mapaBase().addTo(miniMap);L.marker([t.lat,t.lng],{icon:L.divIcon({className:'',html:`<div style="width:14px;height:14px;background:#1c2b3a;border:3px solid white;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>`,iconSize:[14,14],iconAnchor:[7,7]})}).addTo(miniMap);setTimeout(()=>miniMap.invalidateSize(),50);},100);
   };
   window.closeDetail=function(){document.getElementById('fichaScreen').classList.remove('open');if(miniMap){miniMap.remove();miniMap=null;}if(activeId){document.getElementById('c_'+activeId)?.classList.remove('sel');activeId=null;}};
 
